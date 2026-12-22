@@ -656,6 +656,9 @@
     <None Include="utility\device_util.hh">
       <Filter>Header Files\utility</Filter>
     </None>
+    <None Include="utility\dpi_util.hh">
+      <Filter>Header Files\utility</Filter>
+    </None>
     <None Include="utility\file_dialog_util.hh">
       <Filter>Header Files\utility</Filter>
     </None>

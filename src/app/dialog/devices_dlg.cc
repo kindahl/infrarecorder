@@ -24,6 +24,7 @@
 #include "settings.hh"
 #include "lang_util.hh"
 #include "device_util.hh"
+#include "dpi_util.hh"
 #include "devices_dlg.hh"
 
 void CDevicesDlg::ScanCallback::event_status(ckmmc::DeviceManager::ScanCallback::Status Status)
@@ -120,15 +121,20 @@ void CDevicesDlg::FillListView()
 
 void CDevicesDlg::InitializeListView()
 {
+    UINT uDpi = NDpiUtil::GetWindowDpi(m_hWnd);
+    int iSm = NDpiUtil::Scale(16,uDpi);
+
     // Create the image list.
     HINSTANCE hInstance = LoadLibrary(_T("shell32.dll"));
-        HICON hIcon = (HICON)LoadImage(hInstance,MAKEINTRESOURCE(12),IMAGE_ICON,16,16,/*LR_DEFAULTCOLOR*/LR_LOADTRANSPARENT);
+    HICON hIcon = NDpiUtil::LoadScaledIcon(hInstance,MAKEINTRESOURCE(12),iSm);
     FreeLibrary(hInstance);
 
-    m_hListImageList = ImageList_Create(16,16,ILC_COLOR32,0,1);
-    ImageList_AddIcon(m_hListImageList,hIcon);
-
-    DestroyIcon(hIcon);
+    m_hListImageList = ImageList_Create(iSm,iSm,ILC_COLOR32,0,1);
+    if (hIcon != NULL)
+    {
+        ImageList_AddIcon(m_hListImageList,hIcon);
+        DestroyIcon(hIcon);
+    }
 
     // Setup the list view.
     m_ListView.SubclassWindow(GetDlgItem(IDC_DEVICELIST));
@@ -138,15 +144,15 @@ void CDevicesDlg::InitializeListView()
 
     // Add the columns.
     m_ListView.AddColumn(lngGetString(COLUMN_ID),0);
-    m_ListView.SetColumnWidth(0,60);
+    m_ListView.SetColumnWidth(0,NDpiUtil::Scale(56,uDpi));
     m_ListView.AddColumn(lngGetString(COLUMN_DRIVE),1);
-    m_ListView.SetColumnWidth(1,40);  // 25 is not enough for wide letters like "W:"
+    m_ListView.SetColumnWidth(1,NDpiUtil::Scale(38,uDpi));  // 25 is not enough for wide letters like "W:"
     m_ListView.AddColumn(lngGetString(COLUMN_VENDOR),2);
-    m_ListView.SetColumnWidth(2,65);
+    m_ListView.SetColumnWidth(2,NDpiUtil::Scale(60,uDpi));
     m_ListView.AddColumn(lngGetString(COLUMN_IDENTIFICATION),3);
-    m_ListView.SetColumnWidth(3,125);
+    m_ListView.SetColumnWidth(3,NDpiUtil::Scale(115,uDpi));
     m_ListView.AddColumn(lngGetString(COLUMN_REVISION),4);
-    m_ListView.SetColumnWidth(4,55);
+    m_ListView.SetColumnWidth(4,NDpiUtil::Scale(54,uDpi));
 }
 
 LRESULT CDevicesDlg::OnInitDialog(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &bHandled)

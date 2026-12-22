@@ -23,6 +23,7 @@
 #include "settings.hh"
 #include "trans_util.hh"
 #include "core2.hh"
+#include "dpi_util.hh"
 
 CDiscGeneralPage::CDiscGeneralPage(const TCHAR *szDiscLabel,ckmmc::Device &Device) :
     m_Device(Device)
@@ -148,7 +149,7 @@ bool CDiscGeneralPage::Translate()
     }
 
     // Make sure that the edit/combo controls are not in the way of the statics.
-    if (iMaxStaticRight > 75)
+    if (iMaxStaticRight > NDpiUtil::Scale(75,m_hWnd))
     {
         UpdateEditPos(m_hWnd,IDC_TYPESTATIC,iMaxStaticRight);
         UpdateEditPos(m_hWnd,IDC_BOOKSTATIC,iMaxStaticRight);
@@ -294,8 +295,10 @@ void CDiscGeneralPage::DisplayStatus(CCore2DiscInfo *pDiscInfo)
 LRESULT CDiscGeneralPage::OnInitDialog(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &bHandled)
 {
     // Create the icon.
+    UINT uDpi = NDpiUtil::GetWindowDpi(m_hWnd);
     HINSTANCE hInstance = LoadLibrary(_T("shell32.dll"));
-        m_hIcon = (HICON)LoadImage(hInstance,MAKEINTRESOURCE(12),IMAGE_ICON,GetSystemMetrics(SM_CXICON),GetSystemMetrics(SM_CYICON),LR_DEFAULTCOLOR);
+    m_hIcon = NDpiUtil::LoadScaledIcon(hInstance,MAKEINTRESOURCE(12),
+                                       NDpiUtil::GetSystemMetricsDpi(SM_CXICON,uDpi));
     FreeLibrary(hInstance);
 
     SendMessage(GetDlgItem(IDC_ICONSTATIC),STM_SETICON,(WPARAM)m_hIcon,0L);

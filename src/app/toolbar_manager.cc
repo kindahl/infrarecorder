@@ -22,6 +22,7 @@
 #include "string_table.hh"
 #include "lang_util.hh"
 #include "trans_util.hh"
+#include "dpi_util.hh"
 #include "main_frm.hh"
 
 CToolBarManager g_ToolBarManager;
@@ -39,52 +40,55 @@ CToolBarManager::CCustomizeDlg::~CCustomizeDlg()
 LRESULT CToolBarManager::CCustomizeDlg::OnInitDialog(UINT uMsg,WPARAM wParam,
                                                      LPARAM lParam,BOOL &bHandled)
 {
+    UINT uDpi = NDpiUtil::GetWindowDpi(m_hWnd);
+    HFONT hDlgFont = NDpiUtil::GetControlFontOrGui(m_hWnd);
+
     // Increase the window height.
     RECT rcWindow,rcClient;
     GetWindowRect(&rcWindow);
     GetClientRect(&rcClient);
 
-    rcWindow.bottom += 58;
+    rcWindow.bottom += NDpiUtil::Scale(58,uDpi);
     SetWindowPos(0,0,0,rcWindow.right - rcWindow.left,rcWindow.bottom - rcWindow.top,SWP_NOZORDER | SWP_NOMOVE);
 
     // Create the text options label.
-    RECT rcTextStatic = { 6,rcClient.bottom + 2,80,rcClient.bottom + 19 };
+    RECT rcTextStatic = { NDpiUtil::Scale(6,uDpi),rcClient.bottom + NDpiUtil::Scale(2,uDpi),NDpiUtil::Scale(80,uDpi),rcClient.bottom + NDpiUtil::Scale(19,uDpi) };
     HWND hWndStatic = m_TextStatic.Create(m_hWnd,rcTextStatic,lngGetString(TBCUSTOMIZE_TEXTOPTIONS),
         WS_CHILD | WS_VISIBLE | WS_GROUP);
-    m_TextStatic.SetFont(AtlGetDefaultGuiFont());
+    m_TextStatic.SetFont(hDlgFont);
     int iTextRight = UpdateStaticWidth(m_hWnd,hWndStatic,lngGetString(TBCUSTOMIZE_TEXTOPTIONS));
 
     // Create the text options combo box.
-    RECT rcTextCombo = { 80,rcClient.bottom,263,rcClient.bottom + 200 };
+    RECT rcTextCombo = { NDpiUtil::Scale(80,uDpi),rcClient.bottom,NDpiUtil::Scale(263,uDpi),rcClient.bottom + NDpiUtil::Scale(200,uDpi) };
     m_TextComboBox.Create(m_hWnd,rcTextCombo,NULL,WS_CHILD | WS_VISIBLE |
         WS_CLIPSIBLINGS | WS_CLIPCHILDREN | CBS_DROPDOWNLIST | CBS_AUTOHSCROLL,
         0,IDC_TBCUSTOMIZE_TEXTCOMBO);
-    m_TextComboBox.SetFont(AtlGetDefaultGuiFont());
+    m_TextComboBox.SetFont(hDlgFont);
     m_TextComboBox.AddString(lngGetString(TBCUSTOMIZE_SHOWTEXT));
     m_TextComboBox.AddString(lngGetString(TBCUSTOMIZE_SHOWTEXTRIGHT));
     m_TextComboBox.AddString(lngGetString(TBCUSTOMIZE_NOTEXT));
     m_TextComboBox.SetCurSel(m_iText);
 
     // Create the icon options label.
-    RECT rcIconStatic = { 6,rcClient.bottom + 31,80,rcClient.bottom + 48 };
+    RECT rcIconStatic = { NDpiUtil::Scale(6,uDpi),rcClient.bottom + NDpiUtil::Scale(31,uDpi),NDpiUtil::Scale(80,uDpi),rcClient.bottom + NDpiUtil::Scale(48,uDpi) };
     hWndStatic = m_IconStatic.Create(m_hWnd,rcIconStatic,lngGetString(TBCUSTOMIZE_ICONOPTIONS),
         WS_CHILD | WS_VISIBLE | WS_GROUP);
-    m_IconStatic.SetFont(AtlGetDefaultGuiFont());
+    m_IconStatic.SetFont(hDlgFont);
     int iIconRight = UpdateStaticWidth(m_hWnd,hWndStatic,lngGetString(TBCUSTOMIZE_ICONOPTIONS));
 
     // Create the icon options combo box.
-    RECT rcIconCombo = { 80,rcClient.bottom + 29,263,rcClient.bottom + 200 };
+    RECT rcIconCombo = { NDpiUtil::Scale(80,uDpi),rcClient.bottom + NDpiUtil::Scale(29,uDpi),NDpiUtil::Scale(263,uDpi),rcClient.bottom + NDpiUtil::Scale(200,uDpi) };
     m_IconComboBox.Create(m_hWnd,rcIconCombo,NULL,WS_CHILD | WS_VISIBLE |
         WS_CLIPSIBLINGS | WS_CLIPCHILDREN | CBS_DROPDOWNLIST | CBS_AUTOHSCROLL,
         0,IDC_TBCUSTOMIZE_ICONCOMBO);
-    m_IconComboBox.SetFont(AtlGetDefaultGuiFont());
+    m_IconComboBox.SetFont(hDlgFont);
     m_IconComboBox.AddString(lngGetString(TBCUSTOMIZE_ICONSMALL));
     m_IconComboBox.AddString(lngGetString(TBCUSTOMIZE_ICONLARGE));
     m_IconComboBox.SetCurSel(m_iIcon);
 
     // Update the static width if necessary.
     int iMaxRight = iTextRight > iIconRight ? iTextRight : iIconRight;
-    if (iMaxRight > 80)
+    if (iMaxRight > NDpiUtil::Scale(80,uDpi))
     {
         UpdateEditPos(m_hWnd,IDC_TBCUSTOMIZE_TEXTCOMBO,iMaxRight,true);
         UpdateEditPos(m_hWnd,IDC_TBCUSTOMIZE_ICONCOMBO,iMaxRight,true);
@@ -296,9 +300,10 @@ bool CToolBarManager::Customize()
     if (m_pCustomizeDlg->GetTextOption() == TOOLBAR_TEXT_SHOW &&
         g_DynamicSettings.m_iToolBarText != TOOLBAR_TEXT_SHOW)
     {
+        UINT uDpi = NDpiUtil::GetWindowDpi(*m_pToolBar);
         SIZE sButton;
-        sButton.cx = 50;
-        sButton.cy = 50;
+        sButton.cx = NDpiUtil::Scale(50,uDpi);
+        sButton.cy = NDpiUtil::Scale(50,uDpi);
         m_pToolBar->SetButtonSize(sButton);
     }
 

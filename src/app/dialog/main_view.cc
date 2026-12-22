@@ -19,28 +19,16 @@
 #include "stdafx.hh"
 #include "visual_styles.hh"
 #include "resource.h"
+#include "dpi_util.hh"
 #include "main_view.hh"
 
 CMainView::CMainView() : _baseClass(false),m_uiBorderSize(MAINVIEW_THEMEDBORDER_SIZE),
+    m_uDpi(96),m_hHintFont(NULL),
     m_bHintBar(false),m_HintType(HT_INFORMATION),
     m_ButtonState(BS_NORMAL),
     m_hIconImageList(NULL),m_hCloseImageList(NULL)
 {
-    // Fill the icon image list.
-    m_hIconImageList = ImageList_Create(16,16,ILC_COLOR32,0,4);
-
-    ImageList_AddIcon(m_hIconImageList,LoadIcon(NULL,IDI_INFORMATION));
-    ImageList_AddIcon(m_hIconImageList,LoadIcon(NULL,IDI_WARNING));
-    ImageList_AddIcon(m_hIconImageList,LoadIcon(NULL,IDI_ERROR));
-    ImageList_AddIcon(m_hIconImageList,LoadIcon(NULL,IDI_WINLOGO));
-
-    // Fill the close image list.
-    HBITMAP hBitmap = LoadBitmap(_Module.GetResourceInstance(),MAKEINTRESOURCE(IDB_PANECLOSEBITMAP));
-
-    m_hCloseImageList = ImageList_Create(16,16,ILC_COLOR32 | ILC_MASK,0,4);
-    ImageList_AddMasked(m_hCloseImageList,hBitmap,RGB(255,0,255));
-
-    DeleteObject(hBitmap);
+    RebuildImageLists(96);
 }
 
 CMainView::~CMainView()
@@ -50,14 +38,66 @@ CMainView::~CMainView()
 
     if (m_hCloseImageList != NULL)
         ImageList_Destroy(m_hCloseImageList);
+
+    if (m_hHintFont != NULL && m_hHintFont != AtlGetDefaultGuiFont())
+        ::DeleteObject(m_hHintFont);
+}
+
+void CMainView::RebuildImageLists(UINT uDpi)
+{
+    int iIconSize = NDpiUtil::Scale(16,uDpi);
+
+    if (m_hIconImageList != NULL)
+    {
+        ImageList_Destroy(m_hIconImageList);
+        m_hIconImageList = NULL;
+    }
+
+    m_hIconImageList = ImageList_Create(iIconSize,iIconSize,ILC_COLOR32,0,4);
+    HICON hIcon;
+    hIcon = NDpiUtil::LoadScaledIcon(NULL,IDI_INFORMATION,iIconSize);
+    if (hIcon) { ImageList_AddIcon(m_hIconImageList,hIcon); ::DestroyIcon(hIcon); }
+    hIcon = NDpiUtil::LoadScaledIcon(NULL,IDI_WARNING,iIconSize);
+    if (hIcon) { ImageList_AddIcon(m_hIconImageList,hIcon); ::DestroyIcon(hIcon); }
+    hIcon = NDpiUtil::LoadScaledIcon(NULL,IDI_ERROR,iIconSize);
+    if (hIcon) { ImageList_AddIcon(m_hIconImageList,hIcon); ::DestroyIcon(hIcon); }
+    hIcon = NDpiUtil::LoadScaledIcon(NULL,IDI_WINLOGO,iIconSize);
+    if (hIcon) { ImageList_AddIcon(m_hIconImageList,hIcon); ::DestroyIcon(hIcon); }
+
+    if (m_hCloseImageList != NULL)
+    {
+        ImageList_Destroy(m_hCloseImageList);
+        m_hCloseImageList = NULL;
+    }
+
+    m_hCloseImageList = NDpiUtil::CreateScaledImageList(
+        _Module.GetResourceInstance(),IDB_PANECLOSEBITMAP,4,
+        iIconSize,iIconSize,true,RGB(255,0,255));
+}
+
+void CMainView::UpdateDpi(UINT uDpi)
+{
+    m_uDpi = uDpi > 0 ? uDpi : 96;
+    m_uiBorderSize = NDpiUtil::Scale(
+        g_VisualStyles.IsThemeActive() ? MAINVIEW_THEMEDBORDER_SIZE : MAINVIEW_NORMALBORDER_SIZE,
+        m_uDpi);
+
+    if (m_hHintFont != NULL && m_hHintFont != AtlGetDefaultGuiFont())
+        ::DeleteObject(m_hHintFont);
+    m_hHintFont = NDpiUtil::CreateGuiFont(m_uDpi);
+
+    RebuildImageLists(m_uDpi);
+
+    if (IsWindow())
+    {
+        SetWindowPos(NULL,0,0,0,0,SWP_NOOWNERZORDER | SWP_NOSIZE | SWP_NOMOVE | SWP_FRAMECHANGED);
+        Invalidate(TRUE);
+    }
 }
 
 LRESULT CMainView::OnCreate(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &bHandled)
 {
-    // If the application is themed, we use a different border size.
-    if (!g_VisualStyles.IsThemeActive())
-        m_uiBorderSize = MAINVIEW_NORMALBORDER_SIZE;
-
+    UpdateDpi(NDpiUtil::GetWindowDpi(m_hWnd));
     return 0;
 }
 
@@ -76,7 +116,7 @@ LRESULT CMainView::OnNCCalcSize(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &bHan
     //DefWindowProc(uMsg,wParam,lParam);
 
     if (m_bHintBar)
-        pRect->top += MAINVIEW_HINTBAR_SIZE;
+        pRect->top += NDpiUtil::Scale(MAINVIEW_HINTBAR_SIZE,m_uDpi);
 
     return 0;
 }
@@ -96,10 +136,12 @@ LRESULT CMainView::OnNCPaint(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &bHandle
         rcClient.right -= rcClient.left;
         rcClient.left = 0;
     
+        int iHintBarSize = NDpiUtil::Scale(MAINVIEW_HINTBAR_SIZE,m_uDpi);
+
         // Since FillRect is used, the center needs to be excluded.
         // Otherwise there will be some flicker and drawing issues.
         ExcludeClipRect(hDC,rcClient.left + m_uiBorderSize,
-            rcClient.top + m_uiBorderSize + (m_bHintBar ? MAINVIEW_HINTBAR_SIZE : 0),
+            rcClient.top + m_uiBorderSize + (m_bHintBar ? iHintBarSize : 0),
             rcClient.right - m_uiBorderSize,
             rcClient.bottom);
         FillRect(hDC,&rcClient,GetSysColorBrush(COLOR_BTNFACE));
@@ -107,7 +149,7 @@ LRESULT CMainView::OnNCPaint(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &bHandle
         if (m_bHintBar)
         {
             RECT rcHintBar = rcClient;
-            rcHintBar.bottom = rcHintBar.top + MAINVIEW_HINTBAR_SIZE;
+            rcHintBar.bottom = rcHintBar.top + iHintBarSize;
 
             DrawHintBar(hDC,rcHintBar);
         }
@@ -129,13 +171,17 @@ LRESULT CMainView::OnNCMouseMove(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &bHa
     RECT rcButton,rcWindow;
     GetWindowRect(&rcWindow);
 
-    RECT rcHintBar = rcWindow;
-    rcHintBar.bottom = rcHintBar.top + MAINVIEW_HINTBAR_SIZE;
+    int iHintBarSize = NDpiUtil::Scale(MAINVIEW_HINTBAR_SIZE,m_uDpi);
+    int iIconSize = NDpiUtil::Scale(16,m_uDpi);
+    int iPad = (iHintBarSize - iIconSize) / 2;
 
-    rcButton.top = rcHintBar.top + MAINVIEW_HINTBAR_SIZE/2 - 8;
-    rcButton.right = rcHintBar.right - (MAINVIEW_HINTBAR_SIZE/2 - 8);
-    rcButton.bottom = rcButton.top + 16;
-    rcButton.left = rcButton.right - 16;
+    RECT rcHintBar = rcWindow;
+    rcHintBar.bottom = rcHintBar.top + iHintBarSize;
+
+    rcButton.top = rcHintBar.top + iPad;
+    rcButton.right = rcHintBar.right - iPad;
+    rcButton.bottom = rcButton.top + iIconSize;
+    rcButton.left = rcButton.right - iIconSize;
 
     eButtonState NewState;
     if (::PtInRect(&rcButton,ptMouse))
@@ -173,13 +219,17 @@ LRESULT CMainView::OnNCMouseDown(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &bHa
     RECT rcButton,rcWindow;
     GetWindowRect(&rcWindow);
 
-    RECT rcHintBar = rcWindow;
-    rcHintBar.bottom = rcHintBar.top + MAINVIEW_HINTBAR_SIZE;
+    int iHintBarSize = NDpiUtil::Scale(MAINVIEW_HINTBAR_SIZE,m_uDpi);
+    int iIconSize = NDpiUtil::Scale(16,m_uDpi);
+    int iPad = (iHintBarSize - iIconSize) / 2;
 
-    rcButton.top = rcHintBar.top + MAINVIEW_HINTBAR_SIZE/2 - 8;
-    rcButton.right = rcHintBar.right - (MAINVIEW_HINTBAR_SIZE/2 - 8);
-    rcButton.bottom = rcButton.top + 16;
-    rcButton.left = rcButton.right - 16;
+    RECT rcHintBar = rcWindow;
+    rcHintBar.bottom = rcHintBar.top + iHintBarSize;
+
+    rcButton.top = rcHintBar.top + iPad;
+    rcButton.right = rcHintBar.right - iPad;
+    rcButton.bottom = rcButton.top + iIconSize;
+    rcButton.left = rcButton.right - iIconSize;
 
     if (::PtInRect(&rcButton,ptMouse))
     {
@@ -204,13 +254,17 @@ LRESULT CMainView::OnNCMouseUp(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &bHand
     RECT rcButton,rcWindow;
     GetWindowRect(&rcWindow);
 
-    RECT rcHintBar = rcWindow;
-    rcHintBar.bottom = rcHintBar.top + MAINVIEW_HINTBAR_SIZE;
+    int iHintBarSize = NDpiUtil::Scale(MAINVIEW_HINTBAR_SIZE,m_uDpi);
+    int iIconSize = NDpiUtil::Scale(16,m_uDpi);
+    int iPad = (iHintBarSize - iIconSize) / 2;
 
-    rcButton.top = rcHintBar.top + MAINVIEW_HINTBAR_SIZE/2 - 8;
-    rcButton.right = rcHintBar.right - (MAINVIEW_HINTBAR_SIZE/2 - 8);
-    rcButton.bottom = rcButton.top + 16;
-    rcButton.left = rcButton.right - 16;
+    RECT rcHintBar = rcWindow;
+    rcHintBar.bottom = rcHintBar.top + iHintBarSize;
+
+    rcButton.top = rcHintBar.top + iPad;
+    rcButton.right = rcHintBar.right - iPad;
+    rcButton.bottom = rcButton.top + iIconSize;
+    rcButton.left = rcButton.right - iIconSize;
 
     if (::PtInRect(&rcButton,ptMouse))
     {
@@ -263,27 +317,30 @@ void CMainView::DrawHintBar(HDC hDC,RECT &rcHintBar)
     rcShadow.left = rcShadow.right - 1;
     FillRect(hDC,&rcShadow,GetSysColorBrush(COLOR_3DLIGHT));
 
+    int iHintBarSize = NDpiUtil::Scale(MAINVIEW_HINTBAR_SIZE,m_uDpi);
+    int iIconSize = NDpiUtil::Scale(16,m_uDpi);
+    int iPad = (iHintBarSize - iIconSize) / 2;
+
     // Draw icon.
     ImageList_Draw(m_hIconImageList,static_cast<int>(m_HintType),hDC,
-                   MAINVIEW_HINTBAR_SIZE/2 - 8,
-                   MAINVIEW_HINTBAR_SIZE/2 - 8,ILD_TRANSPARENT);
+                   iPad,iPad,ILD_TRANSPARENT);
 
     // Draw the close button.
     ImageList_Draw(m_hCloseImageList,static_cast<int>(m_ButtonState),hDC,
-            rcHintBar.right - MAINVIEW_HINTBAR_SIZE/2 - 8,
-            MAINVIEW_HINTBAR_SIZE/2 - 8,ILD_TRANSPARENT);
+            rcHintBar.right - iPad - iIconSize,
+            iPad,ILD_TRANSPARENT);
 
     // Draw text.
     RECT rcText;
-    rcText.left = rcHintBar.left + 16 + (MAINVIEW_HINTBAR_SIZE/2 - 8) * 2;
-    rcText.right = rcHintBar.right;
+    rcText.left = rcHintBar.left + iIconSize + iPad * 2;
+    rcText.right = rcHintBar.right - iIconSize - iPad * 2;
     rcText.top = rcHintBar.top;
     rcText.bottom = rcHintBar.bottom;
 
     SetBkColor(hDC,GetSysColor(COLOR_INFOBK));
     SetTextColor(hDC,GetSysColor(COLOR_INFOTEXT));
 
-    HFONT hOldFont = (HFONT)SelectObject(hDC,AtlGetDefaultGuiFont());
+    HFONT hOldFont = (HFONT)SelectObject(hDC,m_hHintFont != NULL ? m_hHintFont : AtlGetDefaultGuiFont());
 
     DrawText(hDC,m_HintMsg.c_str(),static_cast<int>(m_HintMsg.size()),&rcText,
              DT_LEFT | DT_END_ELLIPSIS | DT_SINGLELINE | DT_VCENTER);

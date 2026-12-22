@@ -99,6 +99,8 @@ void CCustomContainer::AddToolBarButton(int iCommand,int iBitmap)
 
 void CCustomContainer::UpdateToolBar()
 {
+    m_ToolBar.AutoSize();
+
     // Update the toolbar position.
     int iToolBarWidth = 0;
     RECT rcButton;

@@ -17,6 +17,7 @@
  */
 
 #include "stdafx.hh"
+#include "dpi_util.hh"
 #include "double_buffered_static.hh"
 
 CDoubleBufferedStatic::CDoubleBufferedStatic()
@@ -51,7 +52,7 @@ LRESULT CDoubleBufferedStatic::OnPaint(UINT uMsg,WPARAM wParam,LPARAM lParam,BOO
     FillRect(hMemDC,&rcClient,GetSysColorBrush(COLOR_BTNFACE));
 
     // Draw the text.
-    HFONT hOldFont = (HFONT)SelectObject(hMemDC,AtlGetDefaultGuiFont());
+    HFONT hOldFont = (HFONT)SelectObject(hMemDC,NDpiUtil::GetControlFontOrGui(m_hWnd));
 
     ::SetTextColor(hMemDC,GetSysColor(COLOR_BTNTEXT));
     ::SetBkColor(hMemDC,GetSysColor(COLOR_BTNFACE));

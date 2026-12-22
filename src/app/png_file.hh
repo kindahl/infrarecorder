@@ -37,9 +37,11 @@ private:
     unsigned long m_ulWidth;
     unsigned long m_ulHeight;
 
+    HBITMAP m_hBitmap;
     unsigned char **m_pRowData;
 
     static void ReadMemFile(png_structp pPng,png_bytep pData,png_size_t iSize);
+    bool BuildBitmapFromInfo(png_infop pInfo);
 
 public:
     CPngFile();
@@ -49,5 +51,9 @@ public:
     bool Open(const TCHAR *szFullPath);
     bool Close();
 
+    unsigned long GetWidth() const { return m_ulWidth; }
+    unsigned long GetHeight() const { return m_ulHeight; }
+
     bool Draw(HDC hDC,int iX,int iY,int iWidth,int iHeight);
+    bool DrawScaled(HDC hDC,int iX,int iY,int iDestWidth,int iDestHeight);
 };

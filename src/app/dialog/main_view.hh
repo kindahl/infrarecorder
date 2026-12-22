@@ -44,6 +44,8 @@ private:
     };
 
     unsigned int m_uiBorderSize;
+    UINT m_uDpi;
+    HFONT m_hHintFont;
 
     bool m_bHintBar;
     eHintType m_HintType;
@@ -55,10 +57,13 @@ private:
     HIMAGELIST m_hCloseImageList;
 
     void DrawHintBar(HDC hDC,RECT &rcHintBar);
+    void RebuildImageLists(UINT uDpi);
 
 public:
     CMainView();
     ~CMainView();
+
+    void UpdateDpi(UINT uDpi);
 
     typedef CSplitterWindowImpl<CMainView> _baseClass;
 

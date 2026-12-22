@@ -17,6 +17,7 @@
  */
 
 #include "stdafx.hh"
+#include "dpi_util.hh"
 #include "trans_util.hh"
 
 /*
@@ -27,9 +28,10 @@
 */
 int UpdateStaticWidth(HWND hParentWnd,HWND hCtrlWnd,const TCHAR *szText)
 {
-    // Calculate text width using the default system font.
+    UINT uDpi = NDpiUtil::GetWindowDpi(hParentWnd);
+    // Calculate text width using the control's font (or default GUI font).
     HDC hDC = GetDC(hParentWnd);
-    HFONT hOldFont = (HFONT)::SelectObject(hDC,AtlGetDefaultGuiFont());
+    HFONT hOldFont = (HFONT)::SelectObject(hDC,NDpiUtil::GetControlFontOrGui(hCtrlWnd));
 
     RECT rcText = { 0 };
     ::DrawText(hDC,szText,lstrlen(szText),&rcText,DT_LEFT | DT_CALCRECT | DT_SINGLELINE);
@@ -37,7 +39,7 @@ int UpdateStaticWidth(HWND hParentWnd,HWND hCtrlWnd,const TCHAR *szText)
     ::SelectObject(hDC,hOldFont);
     ::ReleaseDC(hParentWnd,hDC);
 
-    if (rcText.right < 75)
+    if (rcText.right < NDpiUtil::Scale(75,uDpi))
         return -1;
 
     // Get static rectangle.
@@ -48,7 +50,7 @@ int UpdateStaticWidth(HWND hParentWnd,HWND hCtrlWnd,const TCHAR *szText)
     ::ScreenToClient(hParentWnd,((LPPOINT)&rcStatic) + 1);
 
     // Update static rectangle.
-    rcStatic.right = rcStatic.left + rcText.right + TRANSUTIL_STATICEDIT_SPACING;
+    rcStatic.right = rcStatic.left + rcText.right + NDpiUtil::Scale(TRANSUTIL_STATICEDIT_SPACING,uDpi);
     ::MoveWindow(hCtrlWnd,rcStatic.left,rcStatic.top,rcStatic.right - rcStatic.left,rcStatic.bottom - rcStatic.top,TRUE);
 
     return rcStatic.right;
@@ -88,8 +90,9 @@ int UpdateStaticHeight(HWND hParentWnd,int iStaticID,const TCHAR *szText)
     ::ScreenToClient(hParentWnd,(LPPOINT)&rcStatic);
     ::ScreenToClient(hParentWnd,((LPPOINT)&rcStatic) + 1);
 
+    HWND hStatic = ::GetDlgItem(hParentWnd,iStaticID);
     HDC hDC = GetDC(hParentWnd);
-    HFONT hOldFont = (HFONT)::SelectObject(hDC,AtlGetDefaultGuiFont());
+    HFONT hOldFont = (HFONT)::SelectObject(hDC,NDpiUtil::GetControlFontOrGui(hStatic));
 
     RECT rcText = { 0 };
     rcText.right = rcStatic.right - rcStatic.left;

@@ -27,6 +27,7 @@
 #include "visual_styles.hh"
 #include "device_util.hh"
 #include "file_dialog_util.hh"
+#include "dpi_util.hh"
 #include "copy_image_general_page.hh"
 
 CCopyImageGeneralPage::CCopyImageGeneralPage()
@@ -96,7 +97,7 @@ bool CCopyImageGeneralPage::Translate()
     }
 
     // Make sure that the edit/combo controls are not in the way of the statics.
-    if (iMaxStaticRight > 75)
+    if (iMaxStaticRight > NDpiUtil::Scale(75,m_hWnd))
     {
         UpdateEditPos(m_hWnd,IDC_SOURCECOMBO,iMaxStaticRight);
         UpdateEditPos(m_hWnd,IDC_IMAGEEDIT,iMaxStaticRight);
@@ -107,7 +108,8 @@ bool CCopyImageGeneralPage::Translate()
 
 void CCopyImageGeneralPage::InitRefreshButton()
 {
-    m_hRefreshIcon = (HICON)LoadImage(_Module.GetResourceInstance(),MAKEINTRESOURCE(IDI_REFRESHICON),IMAGE_ICON,/*GetSystemMetrics(SM_CXICON)*/16,/*GetSystemMetrics(SM_CYICON)*/16,LR_DEFAULTCOLOR);
+    int iSm = NDpiUtil::Scale(16,m_hWnd);
+    m_hRefreshIcon = NDpiUtil::LoadScaledIcon(_Module.GetResourceInstance(),MAKEINTRESOURCE(IDI_REFRESHICON),iSm);
 
     // In Windows XP there is a bug causing the button to loose it's themed style if
     // assigned an icon. The solution to this is to assign an image list instead.
@@ -119,7 +121,7 @@ void CCopyImageGeneralPage::InitRefreshButton()
         if (hDesktopDC != NULL)
             ::ReleaseDC(HWND_DESKTOP,hDesktopDC);
 
-        m_hRefreshImageList = ImageList_Create(16,16,ILC_COLOR32 | (iBitsPixel < 32 ? ILC_MASK : 0),0,1);
+        m_hRefreshImageList = ImageList_Create(iSm,iSm,ILC_COLOR32 | (iBitsPixel < 32 ? ILC_MASK : 0),0,1);
         ImageList_AddIcon(m_hRefreshImageList,m_hRefreshIcon);
 
         BUTTON_IMAGELIST bImageList;

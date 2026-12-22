@@ -61,6 +61,11 @@ CMainFrame::CMainFrame() : m_pShellListView(NULL),m_bWelcomePane(false)
     m_hMainSmallImageList = NULL;
     m_hMainLargeImageList = NULL;
     m_hMiniToolBarImageList = NULL;
+    m_hProjectTreeImageList = NULL;
+    m_uDpi = 96;
+    m_hStatusFont = NULL;
+    m_hIconBig = NULL;
+    m_hIconSmall = NULL;
 
     // By default we allow the tree selection to change.
     m_bEnableTreeSelection = true;
@@ -198,70 +203,164 @@ int CMainFrame::GetDefaultMedia()
     return -1;
 }
 
-void CMainFrame::InitializeMainSmallImageList()
+void CMainFrame::InitializeMainSmallImageList(UINT uDpi)
 {
-    // Create the image list.
-    HBITMAP hSmallBitmap,hLargeBitmap;
+    if (m_hMainSmallImageList != NULL)
+    {
+        ImageList_Destroy(m_hMainSmallImageList);
+        m_hMainSmallImageList = NULL;
+    }
+    if (m_hMainLargeImageList != NULL)
+    {
+        ImageList_Destroy(m_hMainLargeImageList);
+        m_hMainLargeImageList = NULL;
+    }
+
+    int iSm = NDpiUtil::Scale(16,uDpi);
+    int iLg = NDpiUtil::Scale(32,uDpi);
 
     // Get color depth (minimum requirement is 32-bits for alpha blended images).
-    int iBitsPixel = GetDeviceCaps(::GetDC(HWND_DESKTOP),BITSPIXEL);
-    
-    if (g_WinVer.m_ulMajorCCVersion >= 6 && iBitsPixel >= 32)
-    {
-        hSmallBitmap = LoadBitmap(_Module.GetResourceInstance(),MAKEINTRESOURCE(IDB_MAINSMALLBITMAP));
-        m_hMainSmallImageList = ImageList_Create(16,16,ILC_COLOR32,0,19);
-        ImageList_Add(m_hMainSmallImageList,hSmallBitmap,NULL);
+    HDC hDC = ::GetDC(HWND_DESKTOP);
+    int iBitsPixel = hDC != NULL ? GetDeviceCaps(hDC,BITSPIXEL) : 32;
+    if (hDC != NULL)
+        ::ReleaseDC(HWND_DESKTOP,hDC);
 
-        hLargeBitmap = LoadBitmap(_Module.GetResourceInstance(),MAKEINTRESOURCE(IDB_MAINLARGEBITMAP));
-        m_hMainLargeImageList = ImageList_Create(32,32,ILC_COLOR32,0,19);
-        ImageList_Add(m_hMainLargeImageList,hLargeBitmap,NULL);
+    bool bUseAlpha = (g_WinVer.m_ulMajorCCVersion >= 6 && iBitsPixel >= 32);
+
+    if (bUseAlpha)
+    {
+        // When scaling above 100%, downsample from the 32x32 strip for sharp small icons.
+        UINT uSmallResId = (uDpi > 96) ? IDB_MAINLARGEBITMAP : IDB_MAINSMALLBITMAP;
+        m_hMainSmallImageList = NDpiUtil::CreateScaledImageList(
+            _Module.GetResourceInstance(),uSmallResId,19,iSm,iSm,false);
+        m_hMainLargeImageList = NDpiUtil::CreateScaledImageList(
+            _Module.GetResourceInstance(),IDB_MAINLARGEBITMAP,19,iLg,iLg,false);
     }
     else
     {
-        hSmallBitmap = LoadBitmap(_Module.GetResourceInstance(),MAKEINTRESOURCE(IDB_MAINSMALLBITMAP_));
-        m_hMainSmallImageList = ImageList_Create(16,16,ILC_COLOR32 | ILC_MASK,0,19);
-        ImageList_AddMasked(m_hMainSmallImageList,hSmallBitmap,RGB(255,0,255));
-
-        hLargeBitmap = LoadBitmap(_Module.GetResourceInstance(),MAKEINTRESOURCE(IDB_MAINLARGEBITMAP_));
-        m_hMainLargeImageList = ImageList_Create(32,32,ILC_COLOR32 | ILC_MASK,0,19);
-        ImageList_AddMasked(m_hMainLargeImageList,hLargeBitmap,RGB(255,0,255));
+        UINT uSmallResId = (uDpi > 96) ? IDB_MAINLARGEBITMAP_ : IDB_MAINSMALLBITMAP_;
+        m_hMainSmallImageList = NDpiUtil::CreateScaledImageList(
+            _Module.GetResourceInstance(),uSmallResId,19,iSm,iSm,true,RGB(255,0,255));
+        m_hMainLargeImageList = NDpiUtil::CreateScaledImageList(
+            _Module.GetResourceInstance(),IDB_MAINLARGEBITMAP_,19,iLg,iLg,true,RGB(255,0,255));
     }
-
-    DeleteObject(hSmallBitmap);
-    DeleteObject(hLargeBitmap);
 }
 
-void CMainFrame::InitializeMiniToolBarImageList()
+void CMainFrame::InitializeMiniToolBarImageList(UINT uDpi)
 {
-    // Create the image list.
-    HBITMAP hBitmap;
+    if (m_hMiniToolBarImageList != NULL)
+    {
+        ImageList_Destroy(m_hMiniToolBarImageList);
+        m_hMiniToolBarImageList = NULL;
+    }
+
+    int iSm = NDpiUtil::Scale(16,uDpi);
 
     // Get color depth (minimum requirement is 32-bits for alpha blended images).
-    int iBitsPixel = GetDeviceCaps(::GetDC(HWND_DESKTOP),BITSPIXEL);
-    
+    HDC hDC = ::GetDC(HWND_DESKTOP);
+    int iBitsPixel = hDC != NULL ? GetDeviceCaps(hDC,BITSPIXEL) : 32;
+    if (hDC != NULL)
+        ::ReleaseDC(HWND_DESKTOP,hDC);
+
     if (g_WinVer.m_ulMajorCCVersion >= 6 && iBitsPixel >= 32)
     {
-        hBitmap = LoadBitmap(_Module.GetResourceInstance(),MAKEINTRESOURCE(IDB_MINITOOLBARBITMAP));
-
-        m_hMiniToolBarImageList = ImageList_Create(16,16,ILC_COLOR32,0,6);
-        ImageList_Add(m_hMiniToolBarImageList,hBitmap,NULL);
+        m_hMiniToolBarImageList = NDpiUtil::CreateScaledImageList(
+            _Module.GetResourceInstance(),IDB_MINITOOLBARBITMAP,7,iSm,iSm,false);
     }
     else
     {
-        hBitmap = LoadBitmap(_Module.GetResourceInstance(),MAKEINTRESOURCE(IDB_MINITOOLBARBITMAP_));
+        m_hMiniToolBarImageList = NDpiUtil::CreateScaledImageList(
+            _Module.GetResourceInstance(),IDB_MINITOOLBARBITMAP_,7,iSm,iSm,true,RGB(255,0,255));
+    }
+}
 
-        m_hMiniToolBarImageList = ImageList_Create(16,16,ILC_COLOR32 | ILC_MASK,0,6);
-        ImageList_AddMasked(m_hMiniToolBarImageList,hBitmap,RGB(255,0,255));
+void CMainFrame::ApplyCmdBarDpi(UINT uDpi)
+{
+    int iSm = NDpiUtil::Scale(16,uDpi);
+    m_CmdBar.m_hImageList = NULL;
+    m_CmdBar.SetImageSize(iSm,iSm);
+    m_CmdBar.m_hImageList = m_hMainSmallImageList;
+
+    HFONT hNewMenuFont = NDpiUtil::CreateMenuFont(uDpi);
+    if (hNewMenuFont != NULL && hNewMenuFont != AtlGetDefaultGuiFont())
+    {
+        if (m_CmdBar.m_fontMenu.m_hFont != NULL)
+            m_CmdBar.m_fontMenu.DeleteObject();
+        m_CmdBar.m_fontMenu.Attach(hNewMenuFont);
+        m_CmdBar.SetFont(m_CmdBar.m_fontMenu);
+    }
+    m_CmdBar.AutoSize();
+}
+
+void CMainFrame::UpdateReBarBandHeights()
+{
+    if (!::IsWindow(m_hWndToolBar))
+        return;
+
+    int iCmdIdx = (int)::SendMessage(m_hWndToolBar,RB_IDTOINDEX,REBAR_MENUBAR_ID,0);
+    if (iCmdIdx >= 0 && m_CmdBar.IsWindow())
+    {
+        RECT rcBtn = { 0 };
+        int iHeight = 0;
+        if (m_CmdBar.GetItemRect(0,&rcBtn))
+            iHeight = rcBtn.bottom - rcBtn.top;
+        if (iHeight <= 0)
+            iHeight = HIWORD(m_CmdBar.GetButtonSize());
+        if (iHeight > 0)
+        {
+            REBARBANDINFO rbbi = { sizeof(REBARBANDINFO) };
+            rbbi.fMask = RBBIM_CHILDSIZE;
+            rbbi.cyMinChild = iHeight;
+            rbbi.cyChild = iHeight;
+            ::SendMessage(m_hWndToolBar,RB_SETBANDINFO,iCmdIdx,(LPARAM)&rbbi);
+        }
     }
 
-    DeleteObject(hBitmap);
+    int iTbIdx = (int)::SendMessage(m_hWndToolBar,RB_IDTOINDEX,REBAR_TOOLBAR_ID,0);
+    if (iTbIdx >= 0 && m_ToolBar.IsWindow())
+    {
+        m_ToolBar.AutoSize();
+        int iHeight = HIWORD(m_ToolBar.GetButtonSize());
+        if (iHeight > 0)
+        {
+            REBARBANDINFO rbbi = { sizeof(REBARBANDINFO) };
+            rbbi.fMask = RBBIM_CHILDSIZE;
+            rbbi.cyMinChild = iHeight;
+            rbbi.cyChild = iHeight;
+            ::SendMessage(m_hWndToolBar,RB_SETBANDINFO,iTbIdx,(LPARAM)&rbbi);
+        }
+    }
+}
+
+void CMainFrame::ApplyWindowIcons(UINT uDpi)
+{
+    int iBig = NDpiUtil::GetSystemMetricsDpi(SM_CXICON,uDpi);
+    int iSmall = NDpiUtil::GetSystemMetricsDpi(SM_CXSMICON,uDpi);
+
+    HICON hNewBig = NDpiUtil::LoadScaledIcon(_Module.GetResourceInstance(),MAKEINTRESOURCE(IDR_MAINFRAME),iBig);
+    HICON hNewSmall = NDpiUtil::LoadScaledIcon(_Module.GetResourceInstance(),MAKEINTRESOURCE(IDR_MAINFRAME),iSmall);
+
+    if (hNewBig != NULL)
+    {
+        SetIcon(hNewBig,TRUE);
+        if (m_hIconBig != NULL)
+            ::DestroyIcon(m_hIconBig);
+        m_hIconBig = hNewBig;
+    }
+    if (hNewSmall != NULL)
+    {
+        SetIcon(hNewSmall,FALSE);
+        if (m_hIconSmall != NULL)
+            ::DestroyIcon(m_hIconSmall);
+        m_hIconSmall = hNewSmall;
+    }
 }
 
 void CMainFrame::InitializeMainView()
 {
     m_hWndClient = m_SpaceMeterView.Create(m_hWnd,rcDefault,
         NULL,WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS | WS_CLIPCHILDREN,WS_EX_CONTROLPARENT);
-    m_SpaceMeterView.m_cxySplitBar = 2;		// Force the splitter size 2, Vista uses a larger size by default.
+    m_SpaceMeterView.m_cxySplitBar = NDpiUtil::Scale(2,m_uDpi);
 
     m_SpaceMeterView.SetSplitterExtendedStyle(SPLIT_NONINTERACTIVE | SPLIT_BOTTOMALIGNED);
 
@@ -273,7 +372,7 @@ void CMainFrame::InitializeMainView()
     // Main view.
     m_MainView.Create(m_SpaceMeterView,rcDefault,NULL,WS_CHILD | WS_VISIBLE |
         WS_CLIPSIBLINGS | WS_CLIPCHILDREN,WS_EX_CONTROLPARENT);
-    m_MainView.m_cxySplitBar = 4;	// Force the splitter size 2, Vista uses a larger size by default.
+    m_MainView.m_cxySplitBar = NDpiUtil::Scale(4,m_uDpi);
 
     UpdateLayout();
 
@@ -285,6 +384,7 @@ void CMainFrame::InitializeMainView()
     // Update the splitter origins.
     RECT rcClient;
     ::GetClientRect(m_hWndClient,&rcClient);
+    int iSpaceMeterH = NDpiUtil::Scale(MAINFRAME_SPACEMETER_HEIGHT,m_uDpi);
 
     if (m_bDefaultWizard)
     {
@@ -297,10 +397,10 @@ void CMainFrame::InitializeMainView()
     {
         m_SpaceMeterView.SetSplitterPane(SPLIT_PANE_BOTTOM,m_SpaceMeter);
         m_SpaceMeterView.SetSplitterPane(SPLIT_PANE_TOP,m_MainView);
-        m_SpaceMeterView.SetSplitterPos(rcClient.bottom - rcClient.top - MAINFRAME_SPACEMETER_HEIGHT);
+        m_SpaceMeterView.SetSplitterPos(rcClient.bottom - rcClient.top - iSpaceMeterH);
     }
 
-    m_MainView.SetSplitterPos((rcClient.bottom - rcClient.top - MAINFRAME_SPACEMETER_HEIGHT)/2);
+    m_MainView.SetSplitterPos((rcClient.bottom - rcClient.top - iSpaceMeterH)/2);
 }
 
 bool CMainFrame::InitializeShellTreeView()
@@ -412,7 +512,7 @@ void CMainFrame::InitializeExplorerView(unsigned int uiSplitterPos)
 {
     m_ExplorerView.Create(m_MainView,rcDefault,
         NULL,WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS | WS_CLIPCHILDREN,WS_EX_CONTROLPARENT);
-    m_ExplorerView.m_cxySplitBar = 4;	// Force the splitter size 2, Vista uses a larger size by default.
+    m_ExplorerView.m_cxySplitBar = NDpiUtil::Scale(4,m_uDpi);
 
     UpdateLayout();
 
@@ -461,7 +561,7 @@ void CMainFrame::InitializeProjectView(unsigned int uiSplitterPos)
 {
     m_ProjectView.Create(m_MainView,rcDefault,
         NULL,WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS | WS_CLIPCHILDREN,WS_EX_CONTROLPARENT);
-    m_ProjectView.m_cxySplitBar = 4;	// Force the splitter size 2, Vista uses a larger size by default.
+    m_ProjectView.m_cxySplitBar = NDpiUtil::Scale(4,m_uDpi);
 
     UpdateLayout();
 
@@ -531,7 +631,7 @@ void CMainFrame::InitializeProjectView(unsigned int uiSplitterPos)
     m_ProjectTreeViewContainer.SetClient(m_ProjectTreeView);
     m_ProjectTreeViewContainer.SetCustomDrawHandler(m_ProjectTreeView,IDC_PROJECTTREEVIEW);
 
-    InitializeProjectImageLists();
+    InitializeProjectImageLists(m_uDpi);
 
     // Setup the view.
     m_ProjectView.SetSplitterPane(SPLIT_PANE_LEFT,m_ProjectTreeViewContainer);
@@ -565,7 +665,7 @@ void CMainFrame::InitializeProjectView(unsigned int uiSplitterPos)
     }
 }
 
-void CMainFrame::InitializeProjectImageLists()
+void CMainFrame::InitializeProjectImageLists(UINT uDpi)
 {
     // Create the list view image list.
     SHFILEINFO shFileInfo = { 0 };
@@ -579,31 +679,37 @@ void CMainFrame::InitializeProjectImageLists()
     m_ProjectListView.SetImageList(hImageListLarge,LVSIL_NORMAL);
 
     // Create the tree image list.
-    m_hProjectTreeImageList = ImageList_Create(16,16,ILC_COLOR32,4,5);
+    if (m_hProjectTreeImageList != NULL)
+    {
+        ImageList_Destroy(m_hProjectTreeImageList);
+        m_hProjectTreeImageList = NULL;
+    }
+
+    int iSm = NDpiUtil::GetSystemMetricsDpi(SM_CXSMICON,uDpi);
+    m_hProjectTreeImageList = ImageList_Create(iSm,iSm,ILC_COLOR32,4,5);
     HICON hIcon;
 
     HINSTANCE hInstance = LoadLibrary(_T("shell32.dll"));
-        hIcon = (HICON)LoadImage(hInstance,MAKEINTRESOURCE(4),IMAGE_ICON,16,16,/*LR_DEFAULTCOLOR*/LR_LOADTRANSPARENT);
+    hIcon = NDpiUtil::LoadScaledIcon(hInstance,MAKEINTRESOURCE(4),iSm);
     FreeLibrary(hInstance);
 
-    ImageList_AddIcon(m_hProjectTreeImageList,hIcon);
-    DestroyIcon(hIcon);
+    if (hIcon != NULL)
+    {
+        ImageList_AddIcon(m_hProjectTreeImageList,hIcon);
+        DestroyIcon(hIcon);
+    }
 
-    hIcon = (HICON)LoadImage(_Module.GetResourceInstance(),MAKEINTRESOURCE(IDI_DATAICON),IMAGE_ICON,16,16,LR_LOADTRANSPARENT);
-    ImageList_AddIcon(m_hProjectTreeImageList,hIcon);
-    DestroyIcon(hIcon);
+    hIcon = NDpiUtil::LoadScaledIcon(_Module.GetResourceInstance(),MAKEINTRESOURCE(IDI_DATAICON),iSm);
+    if (hIcon != NULL) { ImageList_AddIcon(m_hProjectTreeImageList,hIcon); DestroyIcon(hIcon); }
 
-    hIcon = (HICON)LoadImage(_Module.GetResourceInstance(),MAKEINTRESOURCE(IDI_AUDIOICON),IMAGE_ICON,16,16,LR_LOADTRANSPARENT);
-    ImageList_AddIcon(m_hProjectTreeImageList,hIcon);
-    DestroyIcon(hIcon);
+    hIcon = NDpiUtil::LoadScaledIcon(_Module.GetResourceInstance(),MAKEINTRESOURCE(IDI_AUDIOICON),iSm);
+    if (hIcon != NULL) { ImageList_AddIcon(m_hProjectTreeImageList,hIcon); DestroyIcon(hIcon); }
 
-    hIcon = (HICON)LoadImage(_Module.GetResourceInstance(),MAKEINTRESOURCE(IDI_MIXEDICON),IMAGE_ICON,16,16,LR_LOADTRANSPARENT);
-    ImageList_AddIcon(m_hProjectTreeImageList,hIcon);
-    DestroyIcon(hIcon);
+    hIcon = NDpiUtil::LoadScaledIcon(_Module.GetResourceInstance(),MAKEINTRESOURCE(IDI_MIXEDICON),iSm);
+    if (hIcon != NULL) { ImageList_AddIcon(m_hProjectTreeImageList,hIcon); DestroyIcon(hIcon); }
 
-    hIcon = (HICON)LoadImage(_Module.GetResourceInstance(),MAKEINTRESOURCE(IDI_VIDEOICON),IMAGE_ICON,16,16,LR_LOADTRANSPARENT);
-    ImageList_AddIcon(m_hProjectTreeImageList,hIcon);
-    DestroyIcon(hIcon);
+    hIcon = NDpiUtil::LoadScaledIcon(_Module.GetResourceInstance(),MAKEINTRESOURCE(IDI_VIDEOICON),iSm);
+    if (hIcon != NULL) { ImageList_AddIcon(m_hProjectTreeImageList,hIcon); DestroyIcon(hIcon); }
 
     m_ProjectTreeView.SetImageList(m_hProjectTreeImageList,LVSIL_NORMAL);
 }
@@ -1046,13 +1152,16 @@ bool CMainFrame::SaveProjectPrompt()
 
 LRESULT CMainFrame::OnCreate(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &bHandled)
 {
+    m_uDpi = NDpiUtil::GetWindowDpi(m_hWnd);
+    ApplyWindowIcons(m_uDpi);
+
     // Main small image list (menus and small toolbar buttons).
-    InitializeMainSmallImageList();
+    InitializeMainSmallImageList(m_uDpi);
 
     // Create command bar window.
     HWND hWndCmdBar = m_CmdBar.Create(m_hWnd,rcDefault,NULL,ATL_SIMPLE_CMDBAR_PANE_STYLE);
     m_CmdBar.AttachMenu(GetMenu());
-    m_CmdBar.m_hImageList = m_hMainSmallImageList;
+    ApplyCmdBarDpi(m_uDpi);
 
     // Set the menu items image index.
     m_CmdBar.m_arrCommand.Add(ID_FILE_OPEN);
@@ -1083,8 +1192,13 @@ LRESULT CMainFrame::OnCreate(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &bHandle
     CreateSimpleReBar(ATL_SIMPLE_REBAR_NOBORDER_STYLE);
     AddSimpleReBarBandCtrl(m_hWndToolBar,hWndCmdBar,REBAR_MENUBAR_ID,NULL,true,0,FALSE);
     AddSimpleReBarBandCtrl(m_hWndToolBar,hWndToolBar,REBAR_TOOLBAR_ID,NULL,true,0,FALSE);
+    UpdateReBarBandHeights();
 
     CreateSimpleStatusBar();
+    m_hStatusFont = NDpiUtil::CreateGuiFont(m_uDpi);
+    if (m_hStatusFont != NULL)
+        ::SendMessage(m_hWndStatusBar,WM_SETFONT,(WPARAM)m_hStatusFont,TRUE);
+    ::SendMessage(m_hWndStatusBar,WM_SIZE,0,0);
 
     UIAddToolBar(hWndToolBar);
     UISetCheck(ID_VIEW_STANDARDTOOLBAR,1);
@@ -1107,7 +1221,7 @@ LRESULT CMainFrame::OnCreate(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &bHandle
     SetMenuItemInfo(m_hProjListNoSelMenu,ID_VIEW_DETAILS,FALSE,&mii);
 
     // Mini tool bar image list.
-    InitializeMiniToolBarImageList();
+    InitializeMiniToolBarImageList(m_uDpi);
 
     // Initialize views.
     RECT rcClient;
@@ -1275,9 +1389,19 @@ LRESULT CMainFrame::OnDestroy(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &bHandl
     if (m_hMiniToolBarImageList)
         ImageList_Destroy(m_hMiniToolBarImageList);
 
-    // Destroy the main small image list.
+    // Destroy the main small & large image lists.
     if (m_hMainSmallImageList)
         ImageList_Destroy(m_hMainSmallImageList);
+    if (m_hMainLargeImageList)
+        ImageList_Destroy(m_hMainLargeImageList);
+
+    if (m_hStatusFont != NULL && m_hStatusFont != AtlGetDefaultGuiFont())
+        ::DeleteObject(m_hStatusFont);
+
+    if (m_hIconBig != NULL)
+        ::DestroyIcon(m_hIconBig);
+    if (m_hIconSmall != NULL)
+        ::DestroyIcon(m_hIconSmall);
 
     // If we don't call PostQuitMessage() ourselves,
     // CFrameWindowImplBase::OnDestroy() will do it for us,
@@ -1286,6 +1410,91 @@ LRESULT CMainFrame::OnDestroy(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &bHandl
     // actually end with exit code 0.
     ATLASSERT(bHandled);  // Should have been set by WTL.
     PostQuitMessage(0);
+
+    return 0;
+}
+
+LRESULT CMainFrame::OnDpiChanged(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &bHandled)
+{
+    m_uDpi = HIWORD(wParam);
+    if (m_uDpi == 0)
+        m_uDpi = NDpiUtil::GetWindowDpi(m_hWnd);
+
+    InitializeMainSmallImageList(m_uDpi);
+    InitializeMiniToolBarImageList(m_uDpi);
+    InitializeProjectImageLists(m_uDpi);
+    ApplyWindowIcons(m_uDpi);
+    ApplyCmdBarDpi(m_uDpi);
+
+    m_ToolBar.SetImageList(g_DynamicSettings.m_iToolBarIcon == TOOLBAR_ICON_SMALL ?
+        m_hMainSmallImageList : m_hMainLargeImageList);
+    m_ToolBar.AutoSize();
+    UpdateReBarBandHeights();
+
+    if (m_hStatusFont != NULL && m_hStatusFont != AtlGetDefaultGuiFont())
+        ::DeleteObject(m_hStatusFont);
+    m_hStatusFont = NDpiUtil::CreateGuiFont(m_uDpi);
+    if (::IsWindow(m_hWndStatusBar))
+    {
+        if (m_hStatusFont != NULL)
+            ::SendMessage(m_hWndStatusBar,WM_SETFONT,(WPARAM)m_hStatusFont,TRUE);
+        ::SendMessage(m_hWndStatusBar,WM_SIZE,0,0);
+    }
+
+    if (m_ShellListViewContainer.IsWindow())
+    {
+        m_ShellListViewContainer.SetImageList(m_hMiniToolBarImageList);
+        m_ShellListViewContainer.UpdateToolBar();
+        m_ShellListViewContainer.UpdateLayout();
+    }
+    if (m_ProjectListViewContainer.IsWindow())
+    {
+        m_ProjectListViewContainer.SetImageList(m_hMiniToolBarImageList);
+        m_ProjectListViewContainer.UpdateToolBar();
+        m_ProjectListViewContainer.UpdateLayout();
+    }
+    if (m_ShellTreeViewContainer.IsWindow())
+    {
+        m_ShellTreeViewContainer.UpdateDpi(m_uDpi);
+        m_ShellTreeViewContainer.SetHeaderHeight(m_ShellListViewContainer.GetHeaderHeight());
+        m_ShellTreeViewContainer.UpdateLayout();
+    }
+    if (m_ProjectTreeViewContainer.IsWindow())
+    {
+        m_ProjectTreeViewContainer.UpdateDpi(m_uDpi);
+        m_ProjectTreeViewContainer.SetHeaderHeight(m_ProjectListViewContainer.GetHeaderHeight());
+        m_ProjectTreeViewContainer.UpdateLayout();
+    }
+
+    m_SpaceMeterView.m_cxySplitBar = NDpiUtil::Scale(2,m_uDpi);
+    m_MainView.m_cxySplitBar = NDpiUtil::Scale(4,m_uDpi);
+    m_ExplorerView.m_cxySplitBar = NDpiUtil::Scale(4,m_uDpi);
+    m_ProjectView.m_cxySplitBar = NDpiUtil::Scale(4,m_uDpi);
+
+    m_MainView.UpdateDpi(m_uDpi);
+    m_SpaceMeter.UpdateDpi(m_uDpi);
+
+    if (m_WelcomePane.IsWindow())
+        m_WelcomePane.Invalidate(TRUE);
+
+    const RECT *pSuggested = (const RECT *)lParam;
+    if (pSuggested != NULL)
+    {
+        SetWindowPos(NULL,pSuggested->left,pSuggested->top,
+                     pSuggested->right - pSuggested->left,
+                     pSuggested->bottom - pSuggested->top,
+                     SWP_NOZORDER | SWP_NOACTIVATE);
+    }
+
+    UpdateLayout();
+
+    if (!m_bWelcomePane && m_SpaceMeterView.IsWindow())
+    {
+        RECT rcClient;
+        ::GetClientRect(m_hWndClient,&rcClient);
+        int iSpaceMeterH = NDpiUtil::Scale(MAINFRAME_SPACEMETER_HEIGHT,m_uDpi);
+        m_SpaceMeterView.SetSplitterPos(rcClient.bottom - rcClient.top - iSpaceMeterH);
+    }
 
     return 0;
 }

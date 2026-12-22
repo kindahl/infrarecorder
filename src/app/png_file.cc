@@ -21,7 +21,9 @@
 #include "png_file.hh"
 #include <pngpriv.h>	// FIXME: Recent versions of libpng hides functionality used by this class.
 
-CPngFile::CPngFile() : m_ulWidth(0),m_ulHeight(0),m_pRowData(NULL)
+#pragma comment(lib, "msimg32.lib")
+
+CPngFile::CPngFile() : m_ulWidth(0),m_ulHeight(0),m_hBitmap(NULL),m_pRowData(NULL)
 {
 }
 
@@ -43,6 +45,60 @@ void CPngFile::ReadMemFile(png_structp pPng,png_bytep pData,png_size_t iSize)
     {
         png_error(pPng,"io error");
     }
+}
+
+bool CPngFile::BuildBitmapFromInfo(png_infop pInfo)
+{
+    Close();
+
+    if (!(pInfo->valid & PNG_INFO_IDAT) || pInfo->pixel_depth != 32 ||
+        pInfo->width == 0 || pInfo->height == 0 || pInfo->row_pointers == NULL)
+    {
+        return false;
+    }
+
+    m_ulWidth = pInfo->width;
+    m_ulHeight = pInfo->height;
+
+    BITMAPINFO bmi;
+    ::ZeroMemory(&bmi,sizeof(bmi));
+    bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+    bmi.bmiHeader.biWidth = (LONG)m_ulWidth;
+    bmi.bmiHeader.biHeight = -(LONG)m_ulHeight; // top-down DIB
+    bmi.bmiHeader.biPlanes = 1;
+    bmi.bmiHeader.biBitCount = 32;
+    bmi.bmiHeader.biCompression = BI_RGB;
+
+    BYTE *pDestBits = NULL;
+    m_hBitmap = ::CreateDIBSection(NULL,&bmi,DIB_RGB_COLORS,(void **)&pDestBits,NULL,0);
+    if (m_hBitmap == NULL || pDestBits == NULL)
+    {
+        Close();
+        return false;
+    }
+
+    for (unsigned long y = 0; y < m_ulHeight; y++)
+    {
+        const unsigned char *pSrc = pInfo->row_pointers[y];
+        BYTE *pDst = pDestBits + (size_t)y * (size_t)m_ulWidth * 4;
+        for (unsigned long x = 0; x < m_ulWidth; x++)
+        {
+            const unsigned int r = pSrc[0];
+            const unsigned int g = pSrc[1];
+            const unsigned int b = pSrc[2];
+            const unsigned int a = pSrc[3];
+
+            pDst[0] = (BYTE)((b * a + 127) / 255); // B (premultiplied)
+            pDst[1] = (BYTE)((g * a + 127) / 255); // G (premultiplied)
+            pDst[2] = (BYTE)((r * a + 127) / 255); // R (premultiplied)
+            pDst[3] = (BYTE)a;                     // A
+
+            pSrc += 4;
+            pDst += 4;
+        }
+    }
+
+    return true;
 }
 
 bool CPngFile::Open(unsigned short usResourceId)
@@ -69,37 +125,11 @@ bool CPngFile::Open(unsigned short usResourceId)
 
     // Read entire image.
     png_read_png(pRead,pInfo,PNG_TRANSFORM_EXPAND,0);
-    
-    if (pInfo->valid & PNG_INFO_IDAT && pInfo->pixel_depth == 32)
-    {
-        m_ulWidth = pInfo->width;
-        m_ulHeight = pInfo->height;
-        m_pRowData = pInfo->row_pointers;
-        pInfo->row_pointers = NULL;
 
-        for (unsigned long y = 0; y < m_ulHeight; y++)
-        {
-            unsigned char *pRowData = m_pRowData[y];
-            for (unsigned long x = 0; x < m_ulWidth; x++)
-            {
-                pRowData[0] = (pRowData[0] * pRowData[3]) / 255;
-                pRowData[1] = (pRowData[1] * pRowData[3]) / 255;
-                pRowData[2] = (pRowData[2] * pRowData[3]) / 255;
-                pRowData[3] = ~pRowData[3];
-                pRowData += 4;
-            }
-        }
-
-        png_destroy_read_struct(&pRead,&pInfo,0);
-
-        GlobalUnlock(hPngData);
-        return true;
-    }
-
+    bool bOk = BuildBitmapFromInfo(pInfo);
     png_destroy_read_struct(&pRead,&pInfo,0);
 
-    GlobalUnlock(hPngData);
-    return true;
+    return bOk;
 }
 
 bool CPngFile::Open(const TCHAR *szFullPath)
@@ -118,109 +148,82 @@ bool CPngFile::Open(const TCHAR *szFullPath)
     png_read_png(pRead,pInfo,PNG_TRANSFORM_EXPAND,0);
     fclose(pFile);
 
-    if (pInfo->valid & PNG_INFO_IDAT && pInfo->pixel_depth == 32)
-    {
-        m_ulWidth = pInfo->width;
-        m_ulHeight = pInfo->height;
-        m_pRowData = pInfo->row_pointers;
-        pInfo->row_pointers = NULL;
-
-        for (unsigned long y = 0; y < m_ulHeight; y++)
-        {
-            unsigned char *pData = m_pRowData[y];
-            for (unsigned long x = 0; x < m_ulWidth; x++)
-            {
-                pData[0] = (pData[0] * pData[3]) / 255;
-                pData[1] = (pData[1] * pData[3]) / 255;
-                pData[2] = (pData[2] * pData[3]) / 255;
-                pData[3] = ~pData[3];
-                pData += 4;
-            }
-        }
-
-        png_destroy_read_struct(&pRead,&pInfo,0);
-        return true;
-    }
-
+    bool bOk = BuildBitmapFromInfo(pInfo);
     png_destroy_read_struct(&pRead,&pInfo,0);
-    return false;
+
+    return bOk;
 }
 
 bool CPngFile::Close()
 {
-    if (m_pRowData == NULL)
-        return false;
+    bool bHadData = (m_hBitmap != NULL || m_pRowData != NULL);
 
-    // FIXME: This does not work if libpng is linked dynamically. Maybe look into
-    //		  saving the pInfo structure and free it with png_destroy_read_struct
-    //		  here.
-    for (unsigned long y = 0; y < m_ulHeight; y++)
-        free(m_pRowData[y]);
+    if (m_hBitmap != NULL)
+    {
+        ::DeleteObject(m_hBitmap);
+        m_hBitmap = NULL;
+    }
 
-    free(m_pRowData);
-    return true;
+    if (m_pRowData != NULL)
+    {
+        for (unsigned long y = 0; y < m_ulHeight; y++)
+            free(m_pRowData[y]);
+        free(m_pRowData);
+        m_pRowData = NULL;
+    }
+
+    m_ulWidth = 0;
+    m_ulHeight = 0;
+    return bHadData;
 }
 
 bool CPngFile::Draw(HDC hDC,int iX,int iY,int iWidth,int iHeight)
 {
-    if (iWidth > (int)m_ulWidth)
-        iWidth = m_ulWidth;
-
-    if (iHeight > (int)m_ulHeight)
-        iHeight = m_ulHeight;
-
-    if (iWidth == 0 || iHeight == 0)
+    if (m_hBitmap == NULL || m_ulWidth == 0 || m_ulHeight == 0)
         return false;
 
-    HDC hMemDC = NULL;
-    HBITMAP hDestBitmap = NULL,hOldBitmap = NULL;
+    if (iWidth > (int)m_ulWidth)
+        iWidth = (int)m_ulWidth;
 
-    unsigned char *pDestBits = NULL;
-    unsigned char **pRowData = m_pRowData + m_ulHeight - 1 - (m_ulHeight - iHeight);
+    if (iHeight > (int)m_ulHeight)
+        iHeight = (int)m_ulHeight;
 
-    //Do alpla blend
-    int iLineTailDest = (((24 * iWidth) + 31) / 32 * 4) - 3 * iWidth;
-    
-    BITMAPINFO bmi;
-    ZeroMemory(&bmi,sizeof(bmi));
+    if (iWidth <= 0 || iHeight <= 0)
+        return false;
 
-    bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
-    bmi.bmiHeader.biWidth = iWidth;
-    bmi.bmiHeader.biHeight = iHeight;
-    bmi.bmiHeader.biPlanes = 1;
-    bmi.bmiHeader.biBitCount = 24;
-    bmi.bmiHeader.biCompression = BI_RGB;
+    HDC hMemDC = ::CreateCompatibleDC(hDC);
+    if (hMemDC == NULL)
+        return false;
 
-    // Create device context.
-    hMemDC = CreateCompatibleDC(hDC);
+    HBITMAP hOldBitmap = (HBITMAP)::SelectObject(hMemDC,m_hBitmap);
 
-    hDestBitmap = CreateDIBSection(hDC,&bmi,DIB_RGB_COLORS,(void **)&pDestBits,NULL,0);
-    hOldBitmap = (HBITMAP)SelectObject(hMemDC,hDestBitmap);
+    BLENDFUNCTION bf = { AC_SRC_OVER, 0, 255, AC_SRC_ALPHA };
+    BOOL bOk = ::AlphaBlend(hDC,iX,iY,iWidth,iHeight,hMemDC,0,0,iWidth,iHeight,bf);
 
-    BitBlt(hMemDC,0,0,iWidth,iHeight,hDC,iX,iY,SRCCOPY);
+    ::SelectObject(hMemDC,hOldBitmap);
+    ::DeleteDC(hMemDC);
 
-    BYTE *p1 = pDestBits;
-    for (int y = 0; y < iHeight; y++)
-    {
-        BYTE *p2 = *(pRowData--);
-        for (int x = 0; x < iWidth; x++)
-        {
-            *p1++ = ((p2[3] * (*p1)) >> 8) + p2[2];	// B
-            *p1++ = ((p2[3] * (*p1)) >> 8) + p2[1];	// G
-            *p1++ = ((p2[3] * (*p1)) >> 8) + p2[0];	// R
+    return bOk != FALSE;
+}
 
-            p2 += 4;
-        }
-        p1 += iLineTailDest;
-    }
+bool CPngFile::DrawScaled(HDC hDC,int iX,int iY,int iDestWidth,int iDestHeight)
+{
+    if (m_hBitmap == NULL || m_ulWidth == 0 || m_ulHeight == 0 ||
+        iDestWidth <= 0 || iDestHeight <= 0)
+        return false;
 
-    // Render.
-    BitBlt(hDC,iX,iY,iWidth,iHeight,hMemDC,0,0,SRCCOPY);
-    SelectObject(hMemDC,hOldBitmap);
+    HDC hMemDC = ::CreateCompatibleDC(hDC);
+    if (hMemDC == NULL)
+        return false;
 
-    //Free memory.
-    DeleteObject(hDestBitmap);
-    DeleteDC(hMemDC);
+    HBITMAP hOldBitmap = (HBITMAP)::SelectObject(hMemDC,m_hBitmap);
 
-    return true;
+    BLENDFUNCTION bf = { AC_SRC_OVER, 0, 255, AC_SRC_ALPHA };
+    BOOL bOk = ::AlphaBlend(hDC,iX,iY,iDestWidth,iDestHeight,
+                            hMemDC,0,0,(int)m_ulWidth,(int)m_ulHeight,bf);
+
+    ::SelectObject(hMemDC,hOldBitmap);
+    ::DeleteDC(hMemDC);
+
+    return bOk != FALSE;
 }

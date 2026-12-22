@@ -45,27 +45,37 @@ private:
         int m_iY;
         int m_iOffsetX;
         int m_iOffsetY;
+        int m_iWidth;
+        int m_iHeight;
 
     protected:
         CWelcomePane *m_pParent;
 
     public:
-        CButton(CWelcomePane *pParent,int iX,int iY) : m_pParent(pParent),m_iX(iX),m_iY(iY),m_iOffsetX(0),m_iOffsetY(0) {}
+        CButton(CWelcomePane *pParent,int iX,int iY) :
+            m_pParent(pParent),m_iX(iX),m_iY(iY),m_iOffsetX(0),m_iOffsetY(0),
+            m_iWidth(BUTTON_WIDTH),m_iHeight(BUTTON_HEIGHT) {}
         virtual ~CButton() {};
 
-        void Offset(int iOffsetX,int iOffsetY)
+        void SetScaledRect(int iX,int iY,int iWidth,int iHeight)
         {
-            m_iOffsetX = iOffsetX;
-            m_iOffsetY = iOffsetY;
+            m_iOffsetX = iX;
+            m_iOffsetY = iY;
+            m_iWidth = iWidth;
+            m_iHeight = iHeight;
         }
 
-        int GetX() { return m_iX + m_iOffsetX; }
-        int GetY() { return m_iY + m_iOffsetY; }
+        int GetBaseX() const { return m_iX; }
+        int GetBaseY() const { return m_iY; }
+        int GetX() const { return m_iOffsetX; }
+        int GetY() const { return m_iOffsetY; }
+        int GetWidth() const { return m_iWidth; }
+        int GetHeight() const { return m_iHeight; }
 
-        virtual void Draw(HDC hDC) = 0;
+        virtual void Draw(HDC hDC,UINT uDpi) = 0;
 
-        virtual bool HoverTest(int iX,int iY,bool &bChanged) = 0;
-        virtual long ClickTest(int iX,int iY) = 0;
+        virtual bool HoverTest(int iX,int iY,UINT uDpi,bool &bChanged) = 0;
+        virtual long ClickTest(int iX,int iY,UINT uDpi) = 0;
     };
 
     class CStandardButton : public CButton
@@ -85,10 +95,10 @@ private:
     public:
         CStandardButton(CWelcomePane *pParent,unsigned short usImageId,int iX,int iY,long lCtrlId);
 
-        void Draw(HDC hDC);
+        void Draw(HDC hDC,UINT uDpi);
 
-        bool HoverTest(int iX,int iY,bool &bChanged);
-        long ClickTest(int iX,int iY);
+        bool HoverTest(int iX,int iY,UINT uDpi,bool &bChanged);
+        long ClickTest(int iX,int iY,UINT uDpi);
     };
 
     class CMultiButton : public CButton
@@ -119,10 +129,10 @@ private:
         CMultiButton(CWelcomePane *pParent,unsigned short usImageId,int iX,int iY,
                      long lCtrlMainId,long lCtrlSub1Id,long lCtrlSub2Id);
 
-        void Draw(HDC hDC);
+        void Draw(HDC hDC,UINT uDpi);
 
-        bool HoverTest(int iX,int iY,bool &bChanged);
-        long ClickTest(int iX,int iY);
+        bool HoverTest(int iX,int iY,UINT uDpi,bool &bChanged);
+        long ClickTest(int iX,int iY,UINT uDpi);
     };
 
     std::vector<CButton *> m_Buttons;
@@ -144,6 +154,7 @@ private:
     CPngFile m_MultiHoverFocusSub2Image;
 
     void SetStatusText(long lCtrlId);
+    void UpdateButtonLayout(UINT uDpi);
 
 public:
     CWelcomePane();

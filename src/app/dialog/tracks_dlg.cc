@@ -31,6 +31,7 @@
 #include "lang_util.hh"
 #include "settings.hh"
 #include "save_tracks_dlg.hh"
+#include "dpi_util.hh"
 #include "tracks_dlg.hh"
 
 CTracksDlg::CTracksDlg(bool bAppMode)
@@ -86,41 +87,36 @@ unsigned long CTracksDlg::MSFToLBA(unsigned long ulMin,unsigned long ulSec,
 
 void CTracksDlg::InitListImageList()
 {
-    m_hListImageList = ImageList_Create(16,16,ILC_COLOR32,4,5);
+    int iSm = NDpiUtil::Scale(16,m_hWnd);
+    m_hListImageList = ImageList_Create(iSm,iSm,ILC_COLOR32,4,5);
 
-    HICON hIcon = (HICON)LoadImage(_Module.GetResourceInstance(),MAKEINTRESOURCE(IDI_DATAICON),IMAGE_ICON,16,16,LR_LOADTRANSPARENT);
-    ImageList_AddIcon(m_hListImageList,hIcon);
-    DestroyIcon(hIcon);
+    HICON hIcon = NDpiUtil::LoadScaledIcon(_Module.GetResourceInstance(),MAKEINTRESOURCE(IDI_DATAICON),iSm);
+    if (hIcon != NULL) { ImageList_AddIcon(m_hListImageList,hIcon); DestroyIcon(hIcon); }
 
-    hIcon = (HICON)LoadImage(_Module.GetResourceInstance(),MAKEINTRESOURCE(IDI_AUDIOICON),IMAGE_ICON,16,16,LR_LOADTRANSPARENT);
-    ImageList_AddIcon(m_hListImageList,hIcon);
-    DestroyIcon(hIcon);
+    hIcon = NDpiUtil::LoadScaledIcon(_Module.GetResourceInstance(),MAKEINTRESOURCE(IDI_AUDIOICON),iSm);
+    if (hIcon != NULL) { ImageList_AddIcon(m_hListImageList,hIcon); DestroyIcon(hIcon); }
 }
 
 void CTracksDlg::InitToolBarImageList()
 {
-    // Create the image list.
-    HBITMAP hBitmap;
+    int iSm = NDpiUtil::Scale(16,m_hWnd);
 
     // Get color depth (minimum requirement is 32-bits for alpha blended images).
-    int iBitsPixel = GetDeviceCaps(::GetDC(HWND_DESKTOP),BITSPIXEL);
+    HDC hDC = ::GetDC(HWND_DESKTOP);
+    int iBitsPixel = hDC != NULL ? GetDeviceCaps(hDC,BITSPIXEL) : 32;
+    if (hDC != NULL)
+        ::ReleaseDC(HWND_DESKTOP,hDC);
     
     if (g_WinVer.m_ulMajorCCVersion >= 6 && iBitsPixel >= 32)
     {
-        hBitmap = LoadBitmap(_Module.GetResourceInstance(),MAKEINTRESOURCE(IDB_TRACKTOOLBARBITMAP));
-
-        m_hToolBarImageList = ImageList_Create(16,16,ILC_COLOR32,0,3);
-        ImageList_Add(m_hToolBarImageList,hBitmap,NULL);
+        m_hToolBarImageList = NDpiUtil::CreateScaledImageList(
+            _Module.GetResourceInstance(),IDB_TRACKTOOLBARBITMAP,3,iSm,iSm,false);
     }
     else
     {
-        hBitmap = LoadBitmap(_Module.GetResourceInstance(),MAKEINTRESOURCE(IDB_TRACKTOOLBARBITMAP_));
-
-        m_hToolBarImageList = ImageList_Create(16,16,ILC_COLOR32 | ILC_MASK,0,3);
-        ImageList_AddMasked(m_hToolBarImageList,hBitmap,RGB(255,0,255));
+        m_hToolBarImageList = NDpiUtil::CreateScaledImageList(
+            _Module.GetResourceInstance(),IDB_TRACKTOOLBARBITMAP_,3,iSm,iSm,true,RGB(255,0,255));
     }
-
-    DeleteObject(hBitmap);
 }
 
 void CTracksDlg::AddToolBarSeparator()
@@ -165,9 +161,10 @@ void CTracksDlg::CreateToolBarCtrl()
     AddToolBarButton(ID_TRACK_ERASE,2);
 
     // Update the toolbar position.
+    m_ToolBar.AutoSize();
     m_ToolBar.SetWindowPos(NULL,
         rcListView.left,
-        rcListView.bottom + 4,
+        rcListView.bottom + NDpiUtil::Scale(4,m_hWnd),
         rcListView.right - rcListView.left,
         HIWORD(m_ToolBar.GetButtonSize()),0);
 }
@@ -239,9 +236,10 @@ LRESULT CTracksDlg::OnInitDialog(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &bHa
     m_ListView.SetExtendedListViewStyle(LVS_EX_FULLROWSELECT);
     m_ListView.SetImageList(m_hListImageList,LVSIL_SMALL);
 
-    m_ListView.InsertColumn(0,lngGetString(COLUMN_TRACK),LVCFMT_LEFT,45,0);
-    m_ListView.InsertColumn(1,lngGetString(COLUMN_ADDRESS),LVCFMT_RIGHT,70,1);
-    m_ListView.InsertColumn(2,lngGetString(COLUMN_LENGTH),LVCFMT_LEFT,118,2);
+    UINT uDpi = NDpiUtil::GetWindowDpi(m_hWnd);
+    m_ListView.InsertColumn(0,lngGetString(COLUMN_TRACK),LVCFMT_LEFT,NDpiUtil::Scale(45,uDpi),0);
+    m_ListView.InsertColumn(1,lngGetString(COLUMN_ADDRESS),LVCFMT_RIGHT,NDpiUtil::Scale(70,uDpi),1);
+    m_ListView.InsertColumn(2,lngGetString(COLUMN_LENGTH),LVCFMT_LEFT,NDpiUtil::Scale(118,uDpi),2);
 
     // Update the list view.
     BOOL bDymmy;

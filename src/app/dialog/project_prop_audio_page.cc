@@ -24,6 +24,7 @@
 #include "edit_track_dlg.hh"
 #include "lang_util.hh"
 #include "trans_util.hh"
+#include "dpi_util.hh"
 
 CProjectPropAudioPage::CProjectPropAudioPage()
 {
@@ -83,7 +84,7 @@ bool CProjectPropAudioPage::Translate()
         SetDlgItemText(IDC_INFOSTATIC,szStrValue);
 
     // Make sure that the edit/combo controls are not in the way of the statics.
-    if (iMaxStaticRight > 75)
+    if (iMaxStaticRight > NDpiUtil::Scale(75,m_hWnd))
     {
         UpdateEditPos(m_hWnd,IDC_ALBUMEDIT,iMaxStaticRight);
         UpdateEditPos(m_hWnd,IDC_ARTISTEDIT,iMaxStaticRight);
@@ -118,9 +119,10 @@ LRESULT CProjectPropAudioPage::OnInitDialog(UINT uMsg,WPARAM wParam,LPARAM lPara
     m_ListView = GetDlgItem(IDC_TRACKLIST);
     m_ListView.SetExtendedListViewStyle(LVS_EX_FULLROWSELECT);
 
-    m_ListView.InsertColumn(0,lngGetString(COLUMN_TRACK),LVCFMT_LEFT,45,0);
-    m_ListView.InsertColumn(1,lngGetString(COLUMN_TITLE),LVCFMT_LEFT,150,1);
-    m_ListView.InsertColumn(2,lngGetString(COLUMN_ARTIST),LVCFMT_LEFT,118,2);
+    UINT uDpi = NDpiUtil::GetWindowDpi(m_hWnd);
+    m_ListView.InsertColumn(0,lngGetString(COLUMN_TRACK),LVCFMT_LEFT,NDpiUtil::Scale(45,uDpi),0);
+    m_ListView.InsertColumn(1,lngGetString(COLUMN_TITLE),LVCFMT_LEFT,NDpiUtil::Scale(150,uDpi),1);
+    m_ListView.InsertColumn(2,lngGetString(COLUMN_ARTIST),LVCFMT_LEFT,NDpiUtil::Scale(118,uDpi),2);
 
     g_ProjectManager.ListAudioTracks(&m_ListView);
 

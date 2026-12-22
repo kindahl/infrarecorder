@@ -33,6 +33,7 @@
 #include "temp_manager.hh"
 #include "info_dlg.hh"
 #include "about_window.hh"
+#include "dpi_util.hh"
 #include "infrarecorder.hh"
 
 CAppModule _Module;
@@ -143,9 +144,10 @@ int Run(LPTSTR lpstrCmdLine = NULL,int nCmdShow = SW_SHOWDEFAULT)
     {
         if (g_pMainFrame->m_bDefaultWizard)
         {
+            UINT uDpi = NDpiUtil::GetWindowDpi(*g_pMainFrame);
             RECT rcWindow = g_DynamicSettings.m_rcWindow;
-            rcWindow.right = rcWindow.left + 500;
-            rcWindow.bottom = rcWindow.top + 400;
+            rcWindow.right = rcWindow.left + NDpiUtil::Scale(500,uDpi);
+            rcWindow.bottom = rcWindow.top + NDpiUtil::Scale(400,uDpi);
 
             g_pMainFrame->SetWindowPos(HWND_TOP,&rcWindow,0);
         }
@@ -158,9 +160,10 @@ int Run(LPTSTR lpstrCmdLine = NULL,int nCmdShow = SW_SHOWDEFAULT)
     {
         if (g_pMainFrame->m_bDefaultWizard)
         {
+            UINT uDpi = NDpiUtil::GetWindowDpi(*g_pMainFrame);
             RECT rcWindow = g_DynamicSettings.m_rcWindow;
-            rcWindow.right = rcWindow.left + 500;
-            rcWindow.bottom = rcWindow.top + 400;
+            rcWindow.right = rcWindow.left + NDpiUtil::Scale(500,uDpi);
+            rcWindow.bottom = rcWindow.top + NDpiUtil::Scale(400,uDpi);
 
             g_pMainFrame->SetWindowPos(HWND_TOP,&rcWindow,0);
         }

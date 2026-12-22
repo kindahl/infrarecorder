@@ -17,6 +17,7 @@
  */
 
 #include "stdafx.hh"
+#include "dpi_util.hh"
 #include "custom_combo_box.hh"
 
 /*
@@ -63,17 +64,24 @@ void CCustomComboBox::DrawItem(LPDRAWITEMSTRUCT lpDrawItemStruct)
     dc.FillRect(&rcItem,hBackground);
 
     // Draw icon.
+    UINT uDpi = NDpiUtil::GetWindowDpi(m_hWnd);
     if (!bDisabled && m_hImageList != NULL)
     {
+        int cx = 16, cy = 16;
+        if (!ImageList_GetIconSize(m_hImageList,&cx,&cy))
+        {
+            cx = NDpiUtil::Scale(16,uDpi);
+            cy = cx;
+        }
         ImageList_Draw(m_hImageList,(int)lpDrawItemStruct->itemData,dc,
             rcItem.left,
             rcItem.top,ILD_TRANSPARENT);
 
-        rcItem.left += 16 + CUSTOMCOMBO_ICONSPACING;
+        rcItem.left += cx + NDpiUtil::Scale(CUSTOMCOMBO_ICONSPACING,uDpi);
     }
 
     // Draw the text.
-    HFONT hOldFont = (HFONT)dc.SelectFont(AtlGetDefaultGuiFont());
+    HFONT hOldFont = (HFONT)dc.SelectFont(NDpiUtil::GetControlFontOrGui(m_hWnd));
 
     int iTextColor;
     if (bDisabled)

@@ -31,6 +31,7 @@
 #include "core2_util.hh"
 #include "version.hh"
 #include "visual_styles.hh"
+#include "dpi_util.hh"
 #include "burn_image_general_page.hh"
 
 CBurnImageGeneralPage::CBurnImageGeneralPage(bool bImageHasTOC,bool bEnableOnFly,
@@ -134,7 +135,7 @@ bool CBurnImageGeneralPage::Translate()
         SetDlgItemText(IDC_ONFLYCHECK,szStrValue);
 
     // Make sure that the edit controls are not in the way of the statics.
-    if (iMaxStaticRight > 75)
+    if (iMaxStaticRight > NDpiUtil::Scale(75,m_hWnd))
     {
         UpdateEditPos(m_hWnd,IDC_WRITESPEEDCOMBO,iMaxStaticRight,true);
         UpdateEditPos(m_hWnd,IDC_WRITEMETHODCOMBO,iMaxStaticRight,true);
@@ -331,16 +332,20 @@ void CBurnImageGeneralPage::SuggestWriteMethod()
 
 void CBurnImageGeneralPage::InitRefreshButton()
 {
-    m_hRefreshIcon = (HICON)LoadImage(_Module.GetResourceInstance(),MAKEINTRESOURCE(IDI_REFRESHICON),IMAGE_ICON,16,16,LR_DEFAULTCOLOR);
+    int iSm = NDpiUtil::Scale(16,m_hWnd);
+    m_hRefreshIcon = NDpiUtil::LoadScaledIcon(_Module.GetResourceInstance(),MAKEINTRESOURCE(IDI_REFRESHICON),iSm);
 
     // In Windows XP there is a bug causing the button to loose it's themed style if
     // assigned an icon. The solution to this is to assign an image list instead.
     if (g_WinVer.m_ulMajorCCVersion >= 6)
     {
         // Get color depth (minimum requirement is 32-bits for alpha blended images).
-        int iBitsPixel = GetDeviceCaps(::GetDC(HWND_DESKTOP),BITSPIXEL);
+        HDC hDesktopDC = ::GetDC(HWND_DESKTOP);
+        int iBitsPixel = hDesktopDC != NULL ? GetDeviceCaps(hDesktopDC,BITSPIXEL) : 32;
+        if (hDesktopDC != NULL)
+            ::ReleaseDC(HWND_DESKTOP,hDesktopDC);
 
-        m_hRefreshImageList = ImageList_Create(16,16,ILC_COLOR32 | (iBitsPixel < 32 ? ILC_MASK : 0),0,1);
+        m_hRefreshImageList = ImageList_Create(iSm,iSm,ILC_COLOR32 | (iBitsPixel < 32 ? ILC_MASK : 0),0,1);
         ImageList_AddIcon(m_hRefreshImageList,m_hRefreshIcon);
 
         BUTTON_IMAGELIST bImageList;
@@ -470,8 +475,10 @@ LRESULT CBurnImageGeneralPage::OnInitDialog(UINT uMsg,WPARAM wParam,LPARAM lPara
     InitRefreshButton();
 
     // Create the icon.
+    UINT uDpi = NDpiUtil::GetWindowDpi(m_hWnd);
     HINSTANCE hInstance = LoadLibrary(_T("shell32.dll"));
-        m_hIcon = (HICON)LoadImage(hInstance,MAKEINTRESOURCE(12),IMAGE_ICON,GetSystemMetrics(SM_CXICON),GetSystemMetrics(SM_CYICON),LR_DEFAULTCOLOR);
+    m_hIcon = NDpiUtil::LoadScaledIcon(hInstance,MAKEINTRESOURCE(12),
+                                       NDpiUtil::GetSystemMetricsDpi(SM_CXICON,uDpi));
     FreeLibrary(hInstance);
 
     SendMessage(GetDlgItem(IDC_ICONSTATIC),STM_SETICON,(WPARAM)m_hIcon,0L);

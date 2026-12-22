@@ -25,6 +25,7 @@
 #include "infrarecorder.hh"
 #include "device_util.hh"
 #include "version.hh"
+#include "dpi_util.hh"
 #include "progress_dlg.hh"
 
 static const int SUBITEM_TEXT = 1;
@@ -443,6 +444,25 @@ LRESULT CProgressDlg::OnInitDialog(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &b
     m_TotalStatic.SubclassWindow(GetDlgItem(IDC_TOTALSTATIC));
     m_StatusStatic.SubclassWindow(GetDlgItem(IDC_STATUSSTATIC));
 
+    // Initialize the list view image list at current window DPI.
+    if (m_hListImageList != NULL)
+    {
+        ImageList_Destroy(m_hListImageList);
+        m_hListImageList = NULL;
+    }
+    UINT uDpi = NDpiUtil::GetWindowDpi(m_hWnd);
+    int iSm = NDpiUtil::Scale(16,uDpi);
+    m_hListImageList = ImageList_Create(iSm,iSm,ILC_COLOR32,0,4);
+    HICON hIcon;
+    hIcon = NDpiUtil::LoadScaledIcon(NULL,IDI_INFORMATION,iSm);
+    if (hIcon) { ImageList_AddIcon(m_hListImageList,hIcon); ::DestroyIcon(hIcon); }
+    hIcon = NDpiUtil::LoadScaledIcon(NULL,IDI_WARNING,iSm);
+    if (hIcon) { ImageList_AddIcon(m_hListImageList,hIcon); ::DestroyIcon(hIcon); }
+    hIcon = NDpiUtil::LoadScaledIcon(NULL,IDI_ERROR,iSm);
+    if (hIcon) { ImageList_AddIcon(m_hListImageList,hIcon); ::DestroyIcon(hIcon); }
+    hIcon = NDpiUtil::LoadScaledIcon(NULL,IDI_WINLOGO,iSm);
+    if (hIcon) { ImageList_AddIcon(m_hListImageList,hIcon); ::DestroyIcon(hIcon); }
+
     // Initialize the list view.
     m_ListView = GetDlgItem(IDC_MESSAGELIST);
     m_ListView.SetImageList(m_hListImageList,LVSIL_NORMAL);
@@ -450,9 +470,9 @@ LRESULT CProgressDlg::OnInitDialog(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &b
     m_ListView.SetExtendedListViewStyle(LVS_EX_FULLROWSELECT);
 
     m_ListView.AddColumn(lngGetString(COLUMN_TIME),0);
-    m_ListView.SetColumnWidth(0,70);
+    m_ListView.SetColumnWidth(0,NDpiUtil::Scale(70,uDpi));
     m_ListView.AddColumn(lngGetString(COLUMN_EVENT),1);
-    m_ListView.SetColumnWidth(1,150);
+    m_ListView.SetColumnWidth(1,NDpiUtil::Scale(150,uDpi));
 
     // Disable the OK button.
     ::EnableWindow(GetDlgItem(IDOK),false);

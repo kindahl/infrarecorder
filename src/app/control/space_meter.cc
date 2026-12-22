@@ -22,6 +22,7 @@
 #include "string_table.hh"
 #include "lang_util.hh"
 #include "version.hh"
+#include "dpi_util.hh"
 #include "space_meter.hh"
 
 CSpaceMeter::CSpaceMeter()
@@ -32,6 +33,8 @@ CSpaceMeter::CSpaceMeter()
 
     m_hProgressTheme = NULL;
     m_iHorIndent = SPACEMETER_BARINDENT_THEMED;
+    m_uDpi = 96;
+    m_hFont = NULL;
 
     // By default we use the size display mode.
     m_iDisplayMode = SPACEMETER_DMSIZE;
@@ -74,6 +77,9 @@ CSpaceMeter::~CSpaceMeter()
     // Close the progress theme data.
     if (m_hProgressTheme != NULL)
         g_VisualStyles.CloseThemeData(m_hProgressTheme);
+
+    if (m_hFont != NULL && m_hFont != AtlGetDefaultGuiFont())
+        ::DeleteObject(m_hFont);
 }
 
 void CSpaceMeter::FillPopupMenu()
@@ -126,11 +132,12 @@ void CSpaceMeter::FillPopupMenu()
 
 void CSpaceMeter::DrawBar(HDC hDC,RECT *pClientRect)
 {
-    int iBottom = pClientRect->bottom - SPACEMETER_BARINDENT_BOTTOM;
+    int iBottom = pClientRect->bottom - NDpiUtil::Scale(SPACEMETER_BARINDENT_BOTTOM,m_uDpi);
+    int iBarHeight = NDpiUtil::Scale(SPACEMETER_BAR_HEIGHT,m_uDpi);
 
     RECT rcBar = {
         pClientRect->left + m_iHorIndent,
-        iBottom - SPACEMETER_BAR_HEIGHT,
+        iBottom - iBarHeight,
         pClientRect->right - m_iHorIndent,
         iBottom
     };
@@ -222,11 +229,12 @@ void CSpaceMeter::DrawBar(HDC hDC,RECT *pClientRect)
 
 void CSpaceMeter::DrawFullBar(HDC hDC,RECT *pClientRect)
 {
-    int iBottom = pClientRect->bottom - SPACEMETER_BARINDENT_BOTTOM;
+    int iBottom = pClientRect->bottom - NDpiUtil::Scale(SPACEMETER_BARINDENT_BOTTOM,m_uDpi);
+    int iBarHeight = NDpiUtil::Scale(SPACEMETER_BAR_HEIGHT,m_uDpi);
 
     RECT rcBar = {
         pClientRect->left + m_iHorIndent,
-        iBottom - SPACEMETER_BAR_HEIGHT,
+        iBottom - iBarHeight,
         pClientRect->right - m_iHorIndent,
         iBottom
     };
@@ -255,12 +263,14 @@ void CSpaceMeter::DrawFullBar(HDC hDC,RECT *pClientRect)
 
 void CSpaceMeter::DrawMeter(HDC hDC,RECT *pClientRect,RECT *pBarRect)
 {
-    int iLineTop = pBarRect->bottom + SPACEMETER_METER_SPACING;
+    int iLineTop = pBarRect->bottom + NDpiUtil::Scale(SPACEMETER_METER_SPACING,m_uDpi);
+    int iMeterHeight = NDpiUtil::Scale(SPACEMETER_METER_HEIGHT,m_uDpi);
+    int iTextIndent = NDpiUtil::Scale(SPACEMETER_METERTEXT_INDENT_LEFT,m_uDpi);
 
-    RECT rcLine = { 0, iLineTop, 0, iLineTop + SPACEMETER_METER_HEIGHT };
+    RECT rcLine = { 0, iLineTop, 0, iLineTop + iMeterHeight };
     RECT rcText = { 0, iLineTop, pBarRect->right, pClientRect->bottom };
 
-    HFONT hOldFont = (HFONT)SelectObject(hDC,AtlGetDefaultGuiFont());
+    HFONT hOldFont = (HFONT)SelectObject(hDC,m_hFont != NULL ? m_hFont : AtlGetDefaultGuiFont());
 
     for (unsigned int i = 0; i < SPACEMETER_METER_COUNT; i++)
     {
@@ -274,7 +284,7 @@ void CSpaceMeter::DrawMeter(HDC hDC,RECT *pClientRect,RECT *pBarRect)
         ::SetBkMode(hDC,TRANSPARENT);
         ::SetTextColor(hDC,::GetSysColor(COLOR_WINDOWTEXT));
 
-        rcText.left = rcLine.left + SPACEMETER_METERTEXT_INDENT_LEFT;
+        rcText.left = rcLine.left + iTextIndent;
         DrawText(hDC,m_uiMeterSegments[i],lstrlen(m_uiMeterSegments[i]),&rcText,
             DT_LEFT | DT_END_ELLIPSIS | DT_SINGLELINE);
     }
@@ -557,12 +567,29 @@ void CSpaceMeter::Initialize()
     }
 }
 
+void CSpaceMeter::UpdateDpi(UINT uDpi)
+{
+    m_uDpi = uDpi > 0 ? uDpi : 96;
+    m_iHorIndent = NDpiUtil::Scale(
+        g_VisualStyles.IsThemeActive() ? SPACEMETER_BARINDENT_THEMED : SPACEMETER_BARINDENT_NORMAL,
+        m_uDpi);
+
+    if (m_hFont != NULL && m_hFont != AtlGetDefaultGuiFont())
+        ::DeleteObject(m_hFont);
+    m_hFont = NDpiUtil::CreateGuiFont(m_uDpi);
+
+    if (IsWindow())
+    {
+        RECT rcClient;
+        GetClientRect(&rcClient);
+        UpdateMeter(rcClient.right);
+        Invalidate(TRUE);
+    }
+}
+
 LRESULT CSpaceMeter::OnCreate(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &bHandled)
 {
-    // If the application is themed, we use a different horizontal indentation.
-    if (!g_VisualStyles.IsThemeActive())
-        m_iHorIndent = SPACEMETER_BARINDENT_NORMAL;
-
+    UpdateDpi(NDpiUtil::GetWindowDpi(m_hWnd));
     return 0;
 }
 

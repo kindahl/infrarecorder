@@ -35,6 +35,7 @@
 #include "mini_html_ctrl.hh"
 #include "settings.hh"
 #include "welcome_pane.hh"
+#include "dpi_util.hh"
 
 // HACK: Enable doublebuffering on XP systems.
 #if (_WIN32_WINNT < 0x501)
@@ -46,7 +47,7 @@
 #endif
 
 // Specified the height of the spacemeter.
-#define MAINFRAME_SPACEMETER_HEIGHT			30
+#define MAINFRAME_SPACEMETER_HEIGHT			34
 
 // Specifies the index of certain menu items.
 #define MENU_ACTIONS_INDEX					2
@@ -92,6 +93,10 @@ private:
     HIMAGELIST m_hMainSmallImageList;
     HIMAGELIST m_hMainLargeImageList;
     HIMAGELIST m_hMiniToolBarImageList;
+    UINT m_uDpi;
+    HFONT m_hStatusFont;
+    HICON m_hIconBig;
+    HICON m_hIconSmall;
     CCommandBarCtrl m_CmdBar;
     CCustomToolBarCtrl m_ToolBar;
     CHorSplitterWindow m_SpaceMeterView;
@@ -138,13 +143,16 @@ private:
 
     int GetDefaultMedia();
 
-    void InitializeMainSmallImageList();
-    void InitializeMiniToolBarImageList();
+    void InitializeMainSmallImageList(UINT uDpi);
+    void InitializeMiniToolBarImageList(UINT uDpi);
     void InitializeMainView();
     bool InitializeShellTreeView();
     void InitializeExplorerView(unsigned int uiSplitterPos);
     void InitializeProjectView(unsigned int uiSplitterPos);
-    void InitializeProjectImageLists();
+    void InitializeProjectImageLists(UINT uDpi);
+    void ApplyCmdBarDpi(UINT uDpi);
+    void UpdateReBarBandHeights();
+    void ApplyWindowIcons(UINT uDpi);
 
     bool Translate();
 
@@ -247,8 +255,9 @@ public:
             RECT rcClient;
             ::GetClientRect(m_hWndClient,&rcClient);
 
-            m_SpaceMeterView.SetSplitterPos(rcClient.bottom - rcClient.top - MAINFRAME_SPACEMETER_HEIGHT);
-            m_MainView.SetSplitterPos((rcClient.bottom - rcClient.top - MAINFRAME_SPACEMETER_HEIGHT)/2);
+            int iSpaceMeterH = NDpiUtil::Scale(MAINFRAME_SPACEMETER_HEIGHT,m_uDpi);
+            m_SpaceMeterView.SetSplitterPos(rcClient.bottom - rcClient.top - iSpaceMeterH);
+            m_MainView.SetSplitterPos((rcClient.bottom - rcClient.top - iSpaceMeterH)/2);
 
             int iSplitterPos = (rcClient.right - rcClient.left) / 4;
             m_ExplorerView.SetSplitterPos(iSplitterPos);
@@ -271,8 +280,8 @@ public:
                 {
                     GetWindowRect(&g_DynamicSettings.m_rcWindow);
 
-                    g_DynamicSettings.m_rcWindow.right += 300;
-                    g_DynamicSettings.m_rcWindow.bottom += 200;
+                    g_DynamicSettings.m_rcWindow.right += NDpiUtil::Scale(300,m_uDpi);
+                    g_DynamicSettings.m_rcWindow.bottom += NDpiUtil::Scale(200,m_uDpi);
 
                     SetWindowPos(HWND_TOP,&g_DynamicSettings.m_rcWindow,0);
                 }
@@ -308,6 +317,7 @@ private:
         MESSAGE_HANDLER(WM_CREATE,OnCreate)
         MESSAGE_HANDLER(WM_DESTROY,OnDestroy)
         MESSAGE_HANDLER(WM_CLOSE,OnClose)
+        MESSAGE_HANDLER(WM_DPICHANGED,OnDpiChanged)
         MESSAGE_HANDLER(WM_SHELLCHANGE,OnShellChange)
         MESSAGE_HANDLER(WM_GETISHELLBROWSER,OnGetIShellBrowser)
         MESSAGE_HANDLER(WM_CONTEXTMENU,OnContextMenu)
@@ -434,6 +444,7 @@ private:
     LRESULT OnCreate(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &bHandled);
     LRESULT OnDestroy(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &bHandled);
     LRESULT OnClose(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &bHandled);
+    LRESULT OnDpiChanged(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &bHandled);
     LRESULT OnShellChange(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &bHandled);
     LRESULT OnGetIShellBrowser(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &bHandled);
     LRESULT OnContextMenu(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &bHandled);

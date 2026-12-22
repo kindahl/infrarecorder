@@ -17,6 +17,7 @@
  */
 
 #include "stdafx.hh"
+#include "dpi_util.hh"
 #include "drop_down_button.hh"
 
 CDropDownButton::CDropDownButton(unsigned int uiMenuID,bool bDrawArrow)
@@ -27,11 +28,10 @@ CDropDownButton::CDropDownButton(unsigned int uiMenuID,bool bDrawArrow)
     m_hMenu = LoadMenu(_Module.GetResourceInstance(),MAKEINTRESOURCE(uiMenuID));
 
     // Font used for the arrow (if unthemed only).
-    CFont apa;
     CLogFont lf = AtlGetDefaultGuiFont();
     lstrcpy(lf.lfFaceName,_T("Webdings"));
     lf.lfCharSet = SYMBOL_CHARSET;
-    lf.lfHeight = 18;
+    lf.lfHeight = NDpiUtil::Scale(18,NDpiUtil::GetSystemDpi());
 
     m_hWebdingsFont = CreateFontIndirect(&lf);
 
@@ -124,11 +124,12 @@ void CDropDownButton::DrawItem(LPDRAWITEMSTRUCT lpDIS)
     }
 
     // Draw the separator.
-    RECT rcSeparator = { rcItem.right - 22,rcItem.top + 5,rcItem.right - 20,rcItem.bottom - 5 };
+    UINT uDpi = NDpiUtil::GetWindowDpi(m_hWnd);
+    RECT rcSeparator = { rcItem.right - NDpiUtil::Scale(22,uDpi),rcItem.top + NDpiUtil::Scale(5,uDpi),rcItem.right - NDpiUtil::Scale(20,uDpi),rcItem.bottom - NDpiUtil::Scale(5,uDpi) };
     dc.Draw3dRect(&rcSeparator,::GetSysColor(COLOR_BTNSHADOW),::GetSysColor(COLOR_BTNHIGHLIGHT));
     dc.SelectFont(m_hWebdingsFont);
 
-    RECT rcArrow = { rcItem.right - 18,rcItem.top,rcItem.right,rcItem.bottom };
+    RECT rcArrow = { rcItem.right - NDpiUtil::Scale(18,uDpi),rcItem.top,rcItem.right,rcItem.bottom };
     dc.DrawText(_T("\x36"),1,&rcArrow,DT_SINGLELINE | DT_LEFT | DT_VCENTER);
 
     HBRUSH hOldBrush = dc.SelectBrush((HBRUSH)::GetStockObject(HOLLOW_BRUSH));
@@ -154,11 +155,12 @@ DWORD CDropDownButton::OnPostPaint(int idCtrl,LPNMCUSTOMDRAW lpNMCD)
     bool bEnabled = (lpNMCD->uItemState & (CDIS_DISABLED | CDIS_GRAYED)) == 0;
 
     // Draw the separator
-    RECT rcSeparator = { rcButton.right - 21,rcButton.top + 4,rcButton.right - 19,rcButton.bottom - 4 };
+    UINT uDpi = NDpiUtil::GetWindowDpi(m_hWnd);
+    RECT rcSeparator = { rcButton.right - NDpiUtil::Scale(21,uDpi),rcButton.top + NDpiUtil::Scale(4,uDpi),rcButton.right - NDpiUtil::Scale(19,uDpi),rcButton.bottom - NDpiUtil::Scale(4,uDpi) };
     g_VisualStyles.DrawThemeBackground(m_hTheme,dc,TP_SEPARATOR,TS_NORMAL,&rcSeparator,NULL);
 
     // Draw the arrow.
-    RECT rcArrow = { rcButton.right - 22,rcButton.top,rcButton.right,rcButton.bottom };
+    RECT rcArrow = { rcButton.right - NDpiUtil::Scale(22,uDpi),rcButton.top,rcButton.right,rcButton.bottom };
     g_VisualStyles.DrawThemeBackground(m_hTheme,dc,	TP_SPLITBUTTONDROPDOWN,bEnabled ? TS_NORMAL : TS_DISABLED,&rcArrow,NULL);
     return CDRF_DODEFAULT;
 }

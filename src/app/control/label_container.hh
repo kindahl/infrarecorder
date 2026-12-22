@@ -45,6 +45,10 @@ private:
     TCHAR m_szLabelText[LABELCONTAINER_MAXTEXT];
 
     // Button related.
+    bool m_bClosable;
+    UINT m_uDpi;
+    HFONT m_hFont;
+    HFONT m_hBoldFont;
     HIMAGELIST m_hCloseImageList;
     int m_iButtonState;
     bool m_bButtonDown;
@@ -56,7 +60,7 @@ private:
     // The host window that should receive the close message.
     HWND m_hWndCloseHost;
 
-    void InitializeImageList();
+    void InitializeImageList(UINT uDpi);
 
     void DrawText(CDCHandle dc,RECT *pHeaderRect);
     void DrawBackground(CDCHandle dc,RECT *pHeaderRect);
@@ -83,6 +87,7 @@ public:
     ~CLabelContainer();
 
     BEGIN_MSG_MAP(CLabelContainer)
+        MESSAGE_HANDLER(WM_CREATE,OnCreate)
         MESSAGE_HANDLER(WM_SIZE,OnSize)
         MESSAGE_HANDLER(WM_SETFOCUS,OnSetFocus)
         MESSAGE_HANDLER(WM_ERASEBKGND,OnEraseBkgnd)
@@ -96,6 +101,7 @@ public:
         FORWARD_NOTIFICATIONS()
     END_MSG_MAP()
 
+    LRESULT OnCreate(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &bHandled);
     LRESULT OnSize(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &bHandled);
     LRESULT OnSetFocus(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &bHandled);
     LRESULT OnEraseBkgnd(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &bHandled);
@@ -115,4 +121,5 @@ public:
 
     void SetHeaderHeight(int iHeight);
     void SetLabelText(const TCHAR *szText);
+    void UpdateDpi(UINT uDpi);
 };

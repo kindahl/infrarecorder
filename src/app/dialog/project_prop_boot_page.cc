@@ -26,6 +26,7 @@
 #include "project_manager.hh"
 #include "trans_util.hh"
 #include "file_dialog_util.hh"
+#include "dpi_util.hh"
 
 CProjectPropBootPage::CProjectPropBootPage()
 {
@@ -73,25 +74,18 @@ bool CProjectPropBootPage::Translate()
 
 void CProjectPropBootPage::InitToolBarImageList()
 {
-    // Create the image list.
-    HBITMAP hBitmap;
+    int iSm = NDpiUtil::Scale(16,m_hWnd);
     
     if (g_WinVer.m_ulMajorCCVersion >= 6)
     {
-        hBitmap = LoadBitmap(_Module.GetResourceInstance(),MAKEINTRESOURCE(IDB_MINITOOLBARBITMAP));
-
-        m_hToolBarImageList = ImageList_Create(16,16,ILC_COLOR32,0,6);
-        ImageList_Add(m_hToolBarImageList,hBitmap,NULL);
+        m_hToolBarImageList = NDpiUtil::CreateScaledImageList(
+            _Module.GetResourceInstance(),IDB_MINITOOLBARBITMAP,7,iSm,iSm,false);
     }
     else
     {
-        hBitmap = LoadBitmap(_Module.GetResourceInstance(),MAKEINTRESOURCE(IDB_MINITOOLBARBITMAP_));
-
-        m_hToolBarImageList = ImageList_Create(16,16,ILC_COLOR32 | ILC_MASK,0,6);
-        ImageList_AddMasked(m_hToolBarImageList,hBitmap,RGB(255,0,255));
+        m_hToolBarImageList = NDpiUtil::CreateScaledImageList(
+            _Module.GetResourceInstance(),IDB_MINITOOLBARBITMAP_,7,iSm,iSm,true,RGB(255,0,255));
     }
-
-    DeleteObject(hBitmap);
 }
 
 void CProjectPropBootPage::AddToolBarButton(int iCommand,int iBitmap)
@@ -125,6 +119,7 @@ void CProjectPropBootPage::CreateToolBarCtrl()
     m_ToolBar.EnableButton(ID_BOOT_EDIT,false);
 
     // Update the toolbar position.
+    m_ToolBar.AutoSize();
     int iToolBarWidth = 0;
     RECT rcButton;
 
@@ -181,7 +176,7 @@ LRESULT CProjectPropBootPage::OnInitDialog(UINT uMsg,WPARAM wParam,LPARAM lParam
     m_ListView = GetDlgItem(IDC_LIST);
     m_ListView.AddColumn(lngGetString(COLUMN_NAME),0);
     m_ListView.AddColumn(lngGetString(COLUMN_EMULATION),1);
-    m_ListView.SetColumnWidth(0,253);
+    m_ListView.SetColumnWidth(0,NDpiUtil::Scale(253,m_hWnd));
     m_ListView.SetExtendedListViewStyle(LVS_EX_FULLROWSELECT);
 
     // Translate the window.

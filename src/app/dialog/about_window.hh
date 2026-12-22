@@ -23,7 +23,7 @@
 
 #define ABOUTWINDOW_URL_LEFT					37
 #define ABOUTWINDOW_URL_TOP						343
-#define ABOUTWINDOW_URL_RIGHT					150
+#define ABOUTWINDOW_URL_RIGHT					240
 #define ABOUTWINDOW_URL_BOTTOM					373
 
 #if (_WIN32_WINNT < 0x0500)
@@ -47,7 +47,9 @@ private:
     CBitmap m_SplashRefBitmap;
 
     HFONT m_VerFont;
+    HFONT m_NormalFont;
     HFONT m_UrlFont;
+    UINT m_uDpi;
     bool m_bUrlHover;
 
     // Updated by the UpdateVersionInfo function.

@@ -21,6 +21,7 @@
 #include "string_table.hh"
 #include "settings.hh"
 #include "lang_util.hh"
+#include "dpi_util.hh"
 
 CInfoDlg::CInfoDlg(bool *pRemember,const TCHAR *szMessage,int iFlags)
 {
@@ -95,12 +96,13 @@ void CInfoDlg::InitializeMessage(const TCHAR *szMessage)
 
     // Restore old font.
     ::SelectObject(hMessageDC,hOldFont);
+    ::ReleaseDC(hMessageCtrl,hMessageDC);
 
     // Move the check box and resize the window if necessary.
     RECT rcCheck;
     ::GetWindowRect(hCheckCtrl,&rcCheck);
     ScreenToClient(&rcCheck);
-    int iNewCheckTop = rcMessage.top + iMessageHeight + 8;
+    int iNewCheckTop = rcMessage.top + iMessageHeight + NDpiUtil::Scale(8,m_hWnd);
 
     if (iNewCheckTop > rcCheck.top)
     {

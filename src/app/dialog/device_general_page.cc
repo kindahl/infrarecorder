@@ -23,6 +23,7 @@
 #include "lang_util.hh"
 #include "settings.hh"
 #include "info_dlg.hh"
+#include "dpi_util.hh"
 #include "device_general_page.hh"
 
 CDeviceGeneralPage::CDeviceGeneralPage(ckmmc::Device &Device) :
@@ -112,9 +113,10 @@ void CDeviceGeneralPage::PrintDeviceType(ckmmc::Device &Device)
 LRESULT CDeviceGeneralPage::OnInitDialog(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &bHandled)
 {
     // Create the icon.
+    UINT uDpi = NDpiUtil::GetWindowDpi(m_hWnd);
     HINSTANCE hInstance = LoadLibrary(_T("shell32.dll"));
-        m_hIcon = (HICON)LoadImage(hInstance,MAKEINTRESOURCE(12),IMAGE_ICON,
-                                   GetSystemMetrics(SM_CXICON),GetSystemMetrics(SM_CYICON),LR_DEFAULTCOLOR);
+    m_hIcon = NDpiUtil::LoadScaledIcon(hInstance,MAKEINTRESOURCE(12),
+                                       NDpiUtil::GetSystemMetricsDpi(SM_CXICON,uDpi));
     FreeLibrary(hInstance);
 
     SendMessage(GetDlgItem(IDC_ICONSTATIC),STM_SETICON,(WPARAM)m_hIcon,0L);

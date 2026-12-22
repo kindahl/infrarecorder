@@ -24,6 +24,7 @@
 #include "version.hh"
 #include "new_file_ext_dlg.hh"
 #include "shell_ext_util.hh"
+#include "dpi_util.hh"
 
 CConfigShellExtPage::CConfigShellExtPage()
 {
@@ -107,28 +108,24 @@ void CConfigShellExtPage::OnHelp()
 
 void CConfigShellExtPage::InitToolBarImageList()
 {
-    // Create the image list.
-    HBITMAP hBitmap;
+    int iSm = NDpiUtil::Scale(16,m_hWnd);
 
     // Get color depth (minimum requirement is 32-bits for alpha blended images).
-    int iBitsPixel = GetDeviceCaps(::GetDC(HWND_DESKTOP),BITSPIXEL);
+    HDC hDC = ::GetDC(HWND_DESKTOP);
+    int iBitsPixel = hDC != NULL ? GetDeviceCaps(hDC,BITSPIXEL) : 32;
+    if (hDC != NULL)
+        ::ReleaseDC(HWND_DESKTOP,hDC);
     
     if (g_WinVer.m_ulMajorCCVersion >= 6 && iBitsPixel >= 32)
     {
-        hBitmap = LoadBitmap(_Module.GetResourceInstance(),MAKEINTRESOURCE(IDB_MINITOOLBARBITMAP));
-
-        m_hToolBarImageList = ImageList_Create(16,16,ILC_COLOR32,0,6);
-        ImageList_Add(m_hToolBarImageList,hBitmap,NULL);
+        m_hToolBarImageList = NDpiUtil::CreateScaledImageList(
+            _Module.GetResourceInstance(),IDB_MINITOOLBARBITMAP,7,iSm,iSm,false);
     }
     else
     {
-        hBitmap = LoadBitmap(_Module.GetResourceInstance(),MAKEINTRESOURCE(IDB_MINITOOLBARBITMAP_));
-
-        m_hToolBarImageList = ImageList_Create(16,16,ILC_COLOR32 | ILC_MASK,0,6);
-        ImageList_AddMasked(m_hToolBarImageList,hBitmap,RGB(255,0,255));
+        m_hToolBarImageList = NDpiUtil::CreateScaledImageList(
+            _Module.GetResourceInstance(),IDB_MINITOOLBARBITMAP_,7,iSm,iSm,true,RGB(255,0,255));
     }
-
-    DeleteObject(hBitmap);
 }
 
 void CConfigShellExtPage::AddToolBarButton(int iCommand,int iBitmap)
@@ -160,6 +157,7 @@ void CConfigShellExtPage::CreateToolBarCtrl()
     m_ToolBar.EnableButton(ID_SHELLEXT_REMOVE,false);	// Disabled by default.
 
     // Update the toolbar position.
+    m_ToolBar.AutoSize();
     int iToolBarWidth = 0;
     RECT rcButton;
 
@@ -338,8 +336,9 @@ LRESULT CConfigShellExtPage::OnInitDialog(UINT uMsg,WPARAM wParam,LPARAM lParam,
     m_ListView = GetDlgItem(IDC_SHELLEXTLIST);
     m_ListView.SetExtendedListViewStyle(LVS_EX_FULLROWSELECT | LVS_EX_CHECKBOXES);
 
-    m_ListView.InsertColumn(0,lngGetString(COLUMN_DESCRIPTION),LVCFMT_LEFT,196,0);
-    m_ListView.InsertColumn(1,lngGetString(COLUMN_EXTENSIONS),LVCFMT_LEFT,150,0);
+    UINT uDpi = NDpiUtil::GetWindowDpi(m_hWnd);
+    m_ListView.InsertColumn(0,lngGetString(COLUMN_DESCRIPTION),LVCFMT_LEFT,NDpiUtil::Scale(196,uDpi),0);
+    m_ListView.InsertColumn(1,lngGetString(COLUMN_EXTENSIONS),LVCFMT_LEFT,NDpiUtil::Scale(150,uDpi),0);
 
     // Fill the list view.
     int iItemCount = 0;

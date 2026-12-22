@@ -24,6 +24,7 @@
 #include "string_table.hh"
 #include "lang_util.hh"
 #include "action_manager.hh"
+#include "dpi_util.hh"
 #include "welcome_pane.hh"
 
 CWelcomePane::CStandardButton::CStandardButton(CWelcomePane *pParent,
@@ -34,44 +35,37 @@ CWelcomePane::CStandardButton::CStandardButton(CWelcomePane *pParent,
     m_Image.Open(usImageId);
 }
 
-void CWelcomePane::CStandardButton::Draw(HDC hDC)
+void CWelcomePane::CStandardButton::Draw(HDC hDC,UINT uDpi)
 {
+    CPngFile *pBg = NULL;
     switch (m_State)
     {
         case STATE_NORMAL:
-            if (m_bFocus)
-            {
-                m_pParent->m_StandardFocusImage.Draw(hDC,GetX(),GetY(),
-                    GetX() + BUTTON_WIDTH,GetY() + BUTTON_HEIGHT);
-            }
-            else
-            {
-                m_pParent->m_StandardNormalImage.Draw(hDC,GetX(),GetY(),
-                    GetX() + BUTTON_WIDTH,GetY() + BUTTON_HEIGHT);
-            }
+            pBg = m_bFocus ? &m_pParent->m_StandardFocusImage : &m_pParent->m_StandardNormalImage;
             break;
 
         case STATE_HOT:
-            if (m_bFocus)
-            {
-                m_pParent->m_StandardHoverFocusImage.Draw(hDC,GetX(),GetY(),
-                    GetX() + BUTTON_WIDTH,GetY() + BUTTON_HEIGHT);
-            }
-            else
-            {
-                m_pParent->m_StandardHoverImage.Draw(hDC,GetX(),GetY(),
-                    GetX() + BUTTON_WIDTH,GetY() + BUTTON_HEIGHT);
-            }
+            pBg = m_bFocus ? &m_pParent->m_StandardHoverFocusImage : &m_pParent->m_StandardHoverImage;
             break;
     }
 
-    m_Image.Draw(hDC,GetX() + 18,GetY() + 12,GetX() + 18 + BUTTON_WIDTH,GetY() + 12 + BUTTON_HEIGHT);
+    if (pBg != NULL)
+    {
+        pBg->DrawScaled(hDC,GetX(),GetY(),
+                        NDpiUtil::Scale((int)pBg->GetWidth(),uDpi),
+                        NDpiUtil::Scale((int)pBg->GetHeight(),uDpi));
+    }
+
+    m_Image.DrawScaled(hDC,GetX() + NDpiUtil::Scale(18,uDpi),GetY() + NDpiUtil::Scale(12,uDpi),
+                       NDpiUtil::Scale((int)m_Image.GetWidth(),uDpi),
+                       NDpiUtil::Scale((int)m_Image.GetHeight(),uDpi));
 }
 
-bool CWelcomePane::CStandardButton::HoverTest(int iX,int iY,bool &bChanged)
+bool CWelcomePane::CStandardButton::HoverTest(int iX,int iY,UINT uDpi,bool &bChanged)
 {
-    bool bHitX = iX > GetX() && iX < GetX() + BUTTON_WIDTH;
-    bool bHitY = iY > GetY() && iY < GetY() + BUTTON_HEIGHT;
+    (void)uDpi;
+    bool bHitX = iX > GetX() && iX < GetX() + GetWidth();
+    bool bHitY = iY > GetY() && iY < GetY() + GetHeight();
 
     if (bHitX && bHitY)
     {
@@ -89,10 +83,11 @@ bool CWelcomePane::CStandardButton::HoverTest(int iX,int iY,bool &bChanged)
     return false;
 }
 
-long CWelcomePane::CStandardButton::ClickTest(int iX,int iY)
+long CWelcomePane::CStandardButton::ClickTest(int iX,int iY,UINT uDpi)
 {
-    bool bHitX = iX > GetX() && iX < GetX() + BUTTON_WIDTH;
-    bool bHitY = iY > GetY() && iY < GetY() + BUTTON_HEIGHT;
+    (void)uDpi;
+    bool bHitX = iX > GetX() && iX < GetX() + GetWidth();
+    bool bHitY = iY > GetY() && iY < GetY() + GetHeight();
 
     if (bHitX && bHitY)
         return m_lCtrlId;
@@ -111,75 +106,49 @@ CWelcomePane::CMultiButton::CMultiButton(CWelcomePane *pParent,
     m_Image.Open(usImageId);
 }
 
-void CWelcomePane::CMultiButton::Draw(HDC hDC)
+void CWelcomePane::CMultiButton::Draw(HDC hDC,UINT uDpi)
 {
+    CPngFile *pBg = NULL;
     switch (m_State)
     {
         case STATE_NORMAL:
-            if (m_bFocus)
-            {
-                m_pParent->m_MultiFocusImage.Draw(hDC,GetX(),GetY(),
-                    GetX() + BUTTON_WIDTH,GetY() + BUTTON_HEIGHT);
-            }
-            else
-            {
-                m_pParent->m_MultiNormalImage.Draw(hDC,GetX(),GetY(),
-                    GetX() + BUTTON_WIDTH,GetY() + BUTTON_HEIGHT);
-            }
+            pBg = m_bFocus ? &m_pParent->m_MultiFocusImage : &m_pParent->m_MultiNormalImage;
             break;
 
         case STATE_HOTMAIN:
-            if (m_bFocus)
-            {
-                m_pParent->m_MultiHoverFocusImage.Draw(hDC,GetX(),GetY(),
-                    GetX() + BUTTON_WIDTH,GetY() + BUTTON_HEIGHT);
-            }
-            else
-            {
-                m_pParent->m_MultiHoverImage.Draw(hDC,GetX(),GetY(),
-                    GetX() + BUTTON_WIDTH,GetY() + BUTTON_HEIGHT);
-            }
+            pBg = m_bFocus ? &m_pParent->m_MultiHoverFocusImage : &m_pParent->m_MultiHoverImage;
             break;
 
         case STATE_HOTSUB1:
-            if (m_bFocus)
-            {
-                m_pParent->m_MultiHoverFocusSub1Image.Draw(hDC,GetX(),GetY(),
-                    GetX() + BUTTON_WIDTH,GetY() + BUTTON_HEIGHT);
-            }
-            else
-            {
-                m_pParent->m_MultiHoverSub1Image.Draw(hDC,GetX(),GetY(),
-                    GetX() + BUTTON_WIDTH,GetY() + BUTTON_HEIGHT);
-            }
+            pBg = m_bFocus ? &m_pParent->m_MultiHoverFocusSub1Image : &m_pParent->m_MultiHoverSub1Image;
             break;
 
         case STATE_HOTSUB2:
-            if (m_bFocus)
-            {
-                m_pParent->m_MultiHoverFocusSub2Image.Draw(hDC,GetX(),GetY(),
-                    GetX() + BUTTON_WIDTH,GetY() + BUTTON_HEIGHT);
-            }
-            else
-            {
-                m_pParent->m_MultiHoverSub2Image.Draw(hDC,GetX(),GetY(),
-                    GetX() + BUTTON_WIDTH,GetY() + BUTTON_HEIGHT);
-            }
+            pBg = m_bFocus ? &m_pParent->m_MultiHoverFocusSub2Image : &m_pParent->m_MultiHoverSub2Image;
             break;
     }
 
-    m_Image.Draw(hDC,GetX() + 15,GetY() + 12,GetX() + 18 + BUTTON_WIDTH,GetY() + 12 + BUTTON_HEIGHT);
+    if (pBg != NULL)
+    {
+        pBg->DrawScaled(hDC,GetX(),GetY(),
+                        NDpiUtil::Scale((int)pBg->GetWidth(),uDpi),
+                        NDpiUtil::Scale((int)pBg->GetHeight(),uDpi));
+    }
+
+    m_Image.DrawScaled(hDC,GetX() + NDpiUtil::Scale(15,uDpi),GetY() + NDpiUtil::Scale(12,uDpi),
+                       NDpiUtil::Scale((int)m_Image.GetWidth(),uDpi),
+                       NDpiUtil::Scale((int)m_Image.GetHeight(),uDpi));
 }
 
-bool CWelcomePane::CMultiButton::HoverTest(int iX,int iY,bool &bChanged)
+bool CWelcomePane::CMultiButton::HoverTest(int iX,int iY,UINT uDpi,bool &bChanged)
 {
-    bool bHitX = iX > GetX() && iX < GetX() + BUTTON_WIDTH;
-    bool bHitY = iY > GetY() && iY < GetY() + BUTTON_HEIGHT;
+    bool bHitX = iX > GetX() && iX < GetX() + GetWidth();
+    bool bHitY = iY > GetY() && iY < GetY() + GetHeight();
 
     if (bHitX && bHitY)
     {
-        int iSplitterX = GetX() + SPLITTER_X;
-        int iSplitterY = GetY() + SPLITTER_Y;
+        int iSplitterX = GetX() + NDpiUtil::Scale(SPLITTER_X,uDpi);
+        int iSplitterY = GetY() + NDpiUtil::Scale(SPLITTER_Y,uDpi);
 
         long lCtrlId;
         eState NewState;
@@ -213,15 +182,15 @@ bool CWelcomePane::CMultiButton::HoverTest(int iX,int iY,bool &bChanged)
     return true;
 }
 
-long CWelcomePane::CMultiButton::ClickTest(int iX,int iY)
+long CWelcomePane::CMultiButton::ClickTest(int iX,int iY,UINT uDpi)
 {
-    bool bHitX = iX > GetX() && iX < GetX() + BUTTON_WIDTH;
-    bool bHitY = iY > GetY() && iY < GetY() + BUTTON_HEIGHT;
+    bool bHitX = iX > GetX() && iX < GetX() + GetWidth();
+    bool bHitY = iY > GetY() && iY < GetY() + GetHeight();
 
     if (bHitX && bHitY)
     {
-        int iSplitterX = GetX() + SPLITTER_X;
-        int iSplitterY = GetY() + SPLITTER_Y;
+        int iSplitterX = GetX() + NDpiUtil::Scale(SPLITTER_X,uDpi);
+        int iSplitterY = GetY() + NDpiUtil::Scale(SPLITTER_Y,uDpi);
 
         if (iX < iSplitterX)
             return m_lCtrlMainId;
@@ -308,6 +277,29 @@ void CWelcomePane::SetStatusText(long lCtrlId)
     }
 }
 
+void CWelcomePane::UpdateButtonLayout(UINT uDpi)
+{
+    RECT rcClient;
+    GetClientRect(&rcClient);
+
+    int iBtnW = NDpiUtil::Scale(CButton::BUTTON_WIDTH,uDpi);
+    int iBtnH = NDpiUtil::Scale(CButton::BUTTON_HEIGHT,uDpi);
+    int iDrawWidth = NDpiUtil::Scale(CButton::BUTTON_WIDTH * 3 + 20,uDpi);
+    int iDrawHeight = NDpiUtil::Scale(CButton::BUTTON_HEIGHT * 2 + 10,uDpi);
+
+    int iOffsetX = (rcClient.right >> 1) - (iDrawWidth >> 1);
+    int iOffsetY = (rcClient.bottom >> 1) - (iDrawHeight >> 1);
+
+    std::vector<CButton *>::iterator itButton;
+    for (itButton = m_Buttons.begin(); itButton != m_Buttons.end(); itButton++)
+    {
+        (*itButton)->SetScaledRect(
+            iOffsetX + NDpiUtil::Scale((*itButton)->GetBaseX(),uDpi),
+            iOffsetY + NDpiUtil::Scale((*itButton)->GetBaseY(),uDpi),
+            iBtnW,iBtnH);
+    }
+}
+
 LRESULT CWelcomePane::OnPaint(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &bHandled)
 {
     PAINTSTRUCT ps;
@@ -317,16 +309,8 @@ LRESULT CWelcomePane::OnPaint(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &bHandl
     RECT rcClient;
     GetClientRect(&rcClient);
 
-    // Center the buttons.
-    int iDrawWidth = CButton::BUTTON_WIDTH * 3 + 20;
-    int iDrawHeight = CButton::BUTTON_HEIGHT * 2 + 10;
-
-    int iOffsetX = (rcClient.right >> 1) - (iDrawWidth >> 1);
-    int iOffsetY = (rcClient.bottom >> 1) - (iDrawHeight >> 1);
-
-    std::vector<CButton *>::iterator itButton;
-    for (itButton = m_Buttons.begin(); itButton != m_Buttons.end(); itButton++)
-        (*itButton)->Offset(iOffsetX,iOffsetY);
+    UINT uDpi = NDpiUtil::GetWindowDpi(m_hWnd);
+    UpdateButtonLayout(uDpi);
 
     // Use double-buffering.
     HDC hMemDC = CreateCompatibleDC(hDC);
@@ -338,12 +322,16 @@ LRESULT CWelcomePane::OnPaint(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &bHandl
     // Draw into the memory buffer.
     FillRect(hMemDC,&rcClient,GetSysColorBrush(COLOR_WINDOW));
 
-    m_LogoImage.Draw(hMemDC,LOGO_INDENT_LEFT,LOGO_INDENT_TOP,rcClient.right,rcClient.bottom);
+    m_LogoImage.DrawScaled(hMemDC,
+                           NDpiUtil::Scale(LOGO_INDENT_LEFT,uDpi),
+                           NDpiUtil::Scale(LOGO_INDENT_TOP,uDpi),
+                           NDpiUtil::Scale((int)m_LogoImage.GetWidth(),uDpi),
+                           NDpiUtil::Scale((int)m_LogoImage.GetHeight(),uDpi));
 
     // Draw buttons.
-    //std::vector<CButton *>::iterator itButton;
+    std::vector<CButton *>::iterator itButton;
     for (itButton = m_Buttons.begin(); itButton != m_Buttons.end(); itButton++)
-        (*itButton)->Draw(hMemDC);
+        (*itButton)->Draw(hMemDC,uDpi);
 
     // Copy the memory buffer into the frame buffer.
     BitBlt(hDC,0,0,rcClient.right,rcClient.bottom,hMemDC,0,0,SRCCOPY);
@@ -366,6 +354,8 @@ LRESULT CWelcomePane::OnMouseMove(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &bH
 {
     int iPosX = GET_X_LPARAM(lParam); 
     int iPosY = GET_Y_LPARAM(lParam);
+    UINT uDpi = NDpiUtil::GetWindowDpi(m_hWnd);
+    UpdateButtonLayout(uDpi);
 
     bool bRedraw = false,bHasHit = false;
 
@@ -375,7 +365,7 @@ LRESULT CWelcomePane::OnMouseMove(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &bH
         CWelcomePane::CButton *pButton = *itButton;
         
         bool bChanged = false;
-        if (pButton->HoverTest(iPosX,iPosY,bChanged))
+        if (pButton->HoverTest(iPosX,iPosY,uDpi,bChanged))
             bHasHit = true;
         if (bChanged)
             bRedraw = true;
@@ -398,13 +388,15 @@ LRESULT CWelcomePane::OnLButtonDown(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &
 {
     int iPosX = GET_X_LPARAM(lParam); 
     int iPosY = GET_Y_LPARAM(lParam);
+    UINT uDpi = NDpiUtil::GetWindowDpi(m_hWnd);
+    UpdateButtonLayout(uDpi);
 
     std::vector<CButton *>::iterator itButton;
     for (itButton = m_Buttons.begin(); itButton != m_Buttons.end(); itButton++)
     {
         CWelcomePane::CButton *pButton = *itButton;
 
-        long lAction = pButton->ClickTest(iPosX,iPosY);
+        long lAction = pButton->ClickTest(iPosX,iPosY,uDpi);
         switch (lAction)
         {
             case ID_NEWPROJECT_DATA:

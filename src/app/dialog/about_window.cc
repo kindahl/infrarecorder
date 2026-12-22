@@ -26,6 +26,7 @@
 #include "infrarecorder.hh"
 #include "version.hh"
 #include "core.hh"
+#include "dpi_util.hh"
 #include "about_window.hh"
 
 #define ABOUT_YEARS			_T("2006-2012")
@@ -48,21 +49,13 @@ tCdrtoolsChecksumVer g_CdrtoolsChecksumVer[1] =
 };
 
 CAboutWindow::CAboutWindow() :
-    m_VerFont(NULL),m_UrlFont(NULL),m_bUrlHover(false),
+    m_VerFont(NULL),m_NormalFont(NULL),m_UrlFont(NULL),m_uDpi(96),m_bUrlHover(false),
     m_hWndParent(NULL),
     m_pUpdateLayeredWindow(NULL)
 {
-    m_VerFont = AtlCreateBoldFont(AtlGetDefaultGuiFont());
-    
-    LOGFONT lf = { 0 };
-    if (::GetObject(AtlGetDefaultGuiFont(),sizeof(LOGFONT),&lf) == sizeof(LOGFONT))
-    {
-        lf.lfUnderline = 1;
-        m_UrlFont = ::CreateFontIndirect(&lf);
-    }
-
-    if (m_UrlFont == NULL)
-        m_UrlFont = AtlGetDefaultGuiFont();
+    m_VerFont = NDpiUtil::CreateGuiFont(96,true,false,8);
+    m_NormalFont = NDpiUtil::CreateGuiFont(96,false,false,8);
+    m_UrlFont = NDpiUtil::CreateGuiFont(96,false,true,8);
 
     // Load the function dynamically.
     HMODULE hUser32 = GetModuleHandle(_T("USER32.DLL"));
@@ -71,9 +64,11 @@ CAboutWindow::CAboutWindow() :
 
 CAboutWindow::~CAboutWindow()
 {
-    if (m_VerFont != AtlGetDefaultGuiFont())
+    if (m_VerFont != NULL && m_VerFont != AtlGetDefaultGuiFont())
         ::DeleteObject(m_VerFont);
-    if (m_UrlFont != AtlGetDefaultGuiFont())
+    if (m_NormalFont != NULL && m_NormalFont != AtlGetDefaultGuiFont())
+        ::DeleteObject(m_NormalFont);
+    if (m_UrlFont != NULL && m_UrlFont != AtlGetDefaultGuiFont())
         ::DeleteObject(m_UrlFont);
 }
 
@@ -159,12 +154,32 @@ void CAboutWindow::UpdateVersionInfo()
 
 LRESULT CAboutWindow::OnCreate(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &bHandled)
 {
+    m_uDpi = NDpiUtil::GetWindowDpi(m_hWndParent != NULL ? m_hWndParent : m_hWnd);
+
+    if (m_VerFont != NULL && m_VerFont != AtlGetDefaultGuiFont())
+        ::DeleteObject(m_VerFont);
+    if (m_NormalFont != NULL && m_NormalFont != AtlGetDefaultGuiFont())
+        ::DeleteObject(m_NormalFont);
+    if (m_UrlFont != NULL && m_UrlFont != AtlGetDefaultGuiFont())
+        ::DeleteObject(m_UrlFont);
+
+    m_VerFont = NDpiUtil::CreateGuiFont(m_uDpi,true,false,8);
+    m_NormalFont = NDpiUtil::CreateGuiFont(m_uDpi,false,false,8);
+    m_UrlFont = NDpiUtil::CreateGuiFont(m_uDpi,false,true,8);
+
+    // Release previous bitmaps when reopening About.
+    if (m_SplashTmpBitmap.m_hBitmap != NULL)
+        m_SplashTmpBitmap.DeleteObject();
+    if (m_SplashRefBitmap.m_hBitmap != NULL)
+        m_SplashRefBitmap.DeleteObject();
+
     // Load a 32-bit transparent bitmap for Windows 2000 and newer systems.
     if (m_pUpdateLayeredWindow != NULL)
         LoadBitmaps();
 
-    SIZE sSplashBitmap;
-    m_SplashTmpBitmap.GetSize(sSplashBitmap);
+    SIZE sSplashBitmap = { 0, 0 };
+    if (m_SplashTmpBitmap.m_hBitmap != NULL)
+        m_SplashTmpBitmap.GetSize(sSplashBitmap);
     SetWindowPos(HWND_TOPMOST,0,0,sSplashBitmap.cx,sSplashBitmap.cy,SWP_NOMOVE);
 
     CenterWindow(HWND_DESKTOP);
@@ -232,38 +247,40 @@ LRESULT CAboutWindow::OnPaint(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &bHandl
     HDC hMemDC = CreateCompatibleDC(dc);
     HBITMAP hOldBitmap = (HBITMAP)SelectObject(hMemDC,m_SplashTmpBitmap);
 
-    RECT rcVersion  = { 37,115,390,145 };
+    HFONT hBodyFont = m_NormalFont != NULL ? m_NormalFont : AtlGetDefaultGuiFont();
+
+    RECT rcVersion  = { NDpiUtil::Scale(37,m_uDpi),NDpiUtil::Scale(115,m_uDpi),NDpiUtil::Scale(390,m_uDpi),NDpiUtil::Scale(145,m_uDpi) };
     DrawText(hMemDC,m_VerFont,&rcVersion,ABOUTWINDOW_TEXTCOLOR,
              m_szVersion,lstrlen(m_szVersion));
 
-    RECT rcCopyright = { 37,145,390,175 };
-    DrawText(hMemDC,AtlGetDefaultGuiFont(),&rcCopyright,ABOUTWINDOW_TEXTCOLOR,
-             ABOUT_STR(_T("Copyright © ") ABOUT_YEARS _T(" Christian Kindahl.")));
+    RECT rcCopyright = { NDpiUtil::Scale(37,m_uDpi),NDpiUtil::Scale(145,m_uDpi),NDpiUtil::Scale(390,m_uDpi),NDpiUtil::Scale(175,m_uDpi) };
+    DrawText(hMemDC,hBodyFont,&rcCopyright,ABOUTWINDOW_TEXTCOLOR,
+             ABOUT_STR(_T("Copyright \u00A9 ") ABOUT_YEARS _T(" Christian Kindahl.")));
 
-    RECT rcLegal = { 37,175,390,300 };
-    DrawText(hMemDC,AtlGetDefaultGuiFont(),&rcLegal,ABOUTWINDOW_TEXTCOLOR,
+    RECT rcLegal = { NDpiUtil::Scale(37,m_uDpi),NDpiUtil::Scale(175,m_uDpi),NDpiUtil::Scale(390,m_uDpi),NDpiUtil::Scale(300,m_uDpi) };
+    DrawText(hMemDC,hBodyFont,&rcLegal,ABOUTWINDOW_TEXTCOLOR,
              ABOUT_STR(_T("InfraRecorder comes with absolutely no warranty. ")
                        _T("This is free software, and you are welcome to ")
                        _T("redistribute it under certain conditions; please ")
                        _T("see License.txt for more information.")));
 
-    RECT rcThanks = { 37,230,390,260 };
-    DrawText(hMemDC,AtlGetDefaultGuiFont(),&rcThanks,ABOUTWINDOW_TEXTCOLOR,
+    RECT rcThanks = { NDpiUtil::Scale(37,m_uDpi),NDpiUtil::Scale(230,m_uDpi),NDpiUtil::Scale(390,m_uDpi),NDpiUtil::Scale(260,m_uDpi) };
+    DrawText(hMemDC,hBodyFont,&rcThanks,ABOUTWINDOW_TEXTCOLOR,
              ABOUT_STR(_T("Special thanks to R. Diez for his contributions.")));
 
-    RECT rcCdrtools = { 37,260,390,320 };
-    DrawText(hMemDC,AtlGetDefaultGuiFont(),&rcCdrtools,ABOUTWINDOW_TEXTCOLOR,
+    RECT rcCdrtools = { NDpiUtil::Scale(37,m_uDpi),NDpiUtil::Scale(260,m_uDpi),NDpiUtil::Scale(390,m_uDpi),NDpiUtil::Scale(320,m_uDpi) };
+    DrawText(hMemDC,hBodyFont,&rcCdrtools,ABOUTWINDOW_TEXTCOLOR,
              ABOUT_STR(_T("InfraRecorder uses cdrecord, readcd and cdda2wav from ")
-                       _T("the cdrtools software suite. cdrtools copyright © ")
-                       _T("1995-2009 Jörg Schilling.")));
+                       _T("the cdrtools software suite. cdrtools copyright \u00A9 ")
+                       _T("1995-2009 J\u00F6rg Schilling.")));
 
-    RECT rcCdrtoolsVer = { 37,300,390,330 };
-    DrawText(hMemDC,AtlGetDefaultGuiFont(),&rcCdrtoolsVer,ABOUTWINDOW_TEXTCOLOR,
+    RECT rcCdrtoolsVer = { NDpiUtil::Scale(37,m_uDpi),NDpiUtil::Scale(300,m_uDpi),NDpiUtil::Scale(390,m_uDpi),NDpiUtil::Scale(330,m_uDpi) };
+    DrawText(hMemDC,hBodyFont,&rcCdrtoolsVer,ABOUTWINDOW_TEXTCOLOR,
              m_szCdrtoolsVersion.c_str(),static_cast<unsigned int>(m_szCdrtoolsVersion.size()));
 
-    RECT rcUrl = { ABOUTWINDOW_URL_LEFT,ABOUTWINDOW_URL_TOP,
-                   ABOUTWINDOW_URL_RIGHT,ABOUTWINDOW_URL_BOTTOM };
-    DrawText(hMemDC,m_bUrlHover ? m_UrlFont : AtlGetDefaultGuiFont(),
+    RECT rcUrl = { NDpiUtil::Scale(ABOUTWINDOW_URL_LEFT,m_uDpi),NDpiUtil::Scale(ABOUTWINDOW_URL_TOP,m_uDpi),
+                   NDpiUtil::Scale(ABOUTWINDOW_URL_RIGHT,m_uDpi),NDpiUtil::Scale(ABOUTWINDOW_URL_BOTTOM,m_uDpi) };
+    DrawText(hMemDC,m_bUrlHover ? m_UrlFont : hBodyFont,
              &rcUrl,ABOUTWINDOW_URLCOLOR,
              ABOUT_STR(_T("http://infrarecorder.org")));
 
@@ -320,17 +337,25 @@ void CAboutWindow::DrawText(HDC hDC,HFONT hFont,RECT *pRect,
     // when they are used we need to set it, since we don't want to draw
     // transparent text.
     unsigned char *pDataBits = (unsigned char *)bmpInfo.bmBits;
+    if (pDataBits == NULL)
+        return;
 
     int iStart = bmpInfo.bmHeight - pRect->bottom;
     int iEnd = bmpInfo.bmHeight - pRect->top;
+    int xStart = pRect->left;
+    int xEnd = pRect->right;
+    if (iStart < 0) iStart = 0;
+    if (iEnd > bmpInfo.bmHeight) iEnd = bmpInfo.bmHeight;
+    if (xStart < 0) xStart = 0;
+    if (xEnd > bmpInfo.bmWidth) xEnd = bmpInfo.bmWidth;
 
     for (int y = iStart; y < iEnd; y++)
     {
         unsigned char *pPixel = pDataBits + bmpInfo.bmWidth * 4 * y;
 
-        pPixel += 4 * pRect->left;
+        pPixel += 4 * xStart;
 
-        for (int x = pRect->left; x < pRect->right; x++)
+        for (int x = xStart; x < xEnd; x++)
         {
             pPixel[3] = 0xFF;
             pPixel += 4;
@@ -345,30 +370,13 @@ void CAboutWindow::DrawText(HDC hDC,HFONT hFont,RECT *pRect,
  */
 void CAboutWindow::LoadBitmap(CBitmap &Bitmap)
 {
-    // Load the bitmap.
-    HBITMAP hBitmap = (HBITMAP)LoadImage(_Module.GetModuleInstance(),MAKEINTRESOURCE(IDB_ABOUTBITMAP),
-        IMAGE_BITMAP,0,0,LR_CREATEDIBSECTION);
-    Bitmap.Attach(hBitmap);
-
-    // Precaclulate multiply the transparency.
-    BITMAP bmpInfo;
-    Bitmap.GetBitmap(&bmpInfo);
-
-    unsigned char *pDataBits = (unsigned char *)bmpInfo.bmBits;
-
-    for (int y = 0; y < bmpInfo.bmHeight; y++)
-    {
-        unsigned char *pPixel = pDataBits + bmpInfo.bmWidth * 4 * y;
-
-        for (int x = 0; x < bmpInfo.bmWidth; x++)
-        {
-            pPixel[0] = pPixel[0] * pPixel[3] / 255;
-            pPixel[1] = pPixel[1] * pPixel[3] / 255;
-            pPixel[2] = pPixel[2] * pPixel[3] / 255;
-
-            pPixel += 4;
-        }
-    }
+    // Load the scaled premultiplied 32-bit bitmap.
+    HBITMAP hBitmap = NDpiUtil::CreateScaledDIBFromResource(
+        _Module.GetModuleInstance(),IDB_ABOUTBITMAP,1,
+        NDpiUtil::Scale(425,m_uDpi),NDpiUtil::Scale(390,m_uDpi),
+        false,0,true);
+    if (hBitmap != NULL)
+        Bitmap.Attach(hBitmap);
 }
 
 void CAboutWindow::LoadBitmaps()
@@ -382,8 +390,8 @@ LRESULT CAboutWindow::OnMouseMove(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &bH
     int iPosX = GET_X_LPARAM(lParam); 
     int iPosY = GET_Y_LPARAM(lParam);
 
-    if (iPosX > ABOUTWINDOW_URL_LEFT && iPosX < ABOUTWINDOW_URL_RIGHT &&
-        iPosY > ABOUTWINDOW_URL_TOP && iPosY < ABOUTWINDOW_URL_BOTTOM)
+    if (iPosX > NDpiUtil::Scale(ABOUTWINDOW_URL_LEFT,m_uDpi) && iPosX < NDpiUtil::Scale(ABOUTWINDOW_URL_RIGHT,m_uDpi) &&
+        iPosY > NDpiUtil::Scale(ABOUTWINDOW_URL_TOP,m_uDpi) && iPosY < NDpiUtil::Scale(ABOUTWINDOW_URL_BOTTOM,m_uDpi))
     {
         if (g_WinVer.m_ulMajorVersion >= MAJOR_WIN2000 &&
             GetCursor() != LoadCursor(NULL,IDC_HAND))
@@ -417,8 +425,8 @@ LRESULT CAboutWindow::OnLButtonDown(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &
     int iPosX = GET_X_LPARAM(lParam); 
     int iPosY = GET_Y_LPARAM(lParam);
 
-    if (iPosX > ABOUTWINDOW_URL_LEFT && iPosX < ABOUTWINDOW_URL_RIGHT &&
-        iPosY > ABOUTWINDOW_URL_TOP && iPosY < ABOUTWINDOW_URL_BOTTOM)
+    if (iPosX > NDpiUtil::Scale(ABOUTWINDOW_URL_LEFT,m_uDpi) && iPosX < NDpiUtil::Scale(ABOUTWINDOW_URL_RIGHT,m_uDpi) &&
+        iPosY > NDpiUtil::Scale(ABOUTWINDOW_URL_TOP,m_uDpi) && iPosY < NDpiUtil::Scale(ABOUTWINDOW_URL_BOTTOM,m_uDpi))
     {
         ::ShellExecute(m_hWnd,_T("open"),_T("http://infrarecorder.org"),
                        NULL,NULL,SW_SHOW);
@@ -451,7 +459,7 @@ void CAboutWindow::CreateAndShow(HWND hWndParent)
     else
     {
         ckcore::tstring Message = m_szVersion;
-        Message += _T(" copyright © ") ABOUT_YEARS _T(" Christian Kindahl.\n\n");
+        Message += _T(" copyright \u00A9 ") ABOUT_YEARS _T(" Christian Kindahl.\n\n");
         Message += _T("Please visit http://infrarecorder.org for more information.");
         ::MessageBox(hWndParent,Message.c_str(),_T("About InfraRecorder"),
                      MB_OK | MB_ICONINFORMATION);

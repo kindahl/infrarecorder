@@ -38,6 +38,8 @@ private:
     CBitmap m_SplashBitmap;
 
     HBRUSH m_hTextBkBrush;
+    HFONT m_hFont;
+    UINT m_uDpi;
 
     ckcore::tstring m_InfoText;
 

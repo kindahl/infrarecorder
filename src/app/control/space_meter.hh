@@ -24,7 +24,7 @@
 #define SPACEMETER_BAR_HEIGHT				10
 #define SPACEMETER_BARINDENT_NORMAL			2
 #define SPACEMETER_BARINDENT_THEMED			4
-#define SPACEMETER_BARINDENT_BOTTOM			16
+#define SPACEMETER_BARINDENT_BOTTOM			18
 
 #define SPACEMETER_METER_SPACING			2
 #define SPACEMETER_METER_HEIGHT				2
@@ -110,6 +110,8 @@ private:
 
     // Horizontal indentation in pixels.
     int m_iHorIndent;
+    UINT m_uDpi;
+    HFONT m_hFont;
 
     int m_iDisplayMode;
     int m_iDrawState;
@@ -152,6 +154,7 @@ public:
     void SetDisplayMode(int iDisplayMode);
     
     void Initialize();
+    void UpdateDpi(UINT uDpi);
 
 private:
 #if _ATL_VER <= 0x0300

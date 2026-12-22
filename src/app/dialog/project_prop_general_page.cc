@@ -23,6 +23,7 @@
 #include "string_table.hh"
 #include "settings.hh"
 #include "lang_util.hh"
+#include "dpi_util.hh"
 
 CProjectPropGeneralPage::CProjectPropGeneralPage()
 {
@@ -97,8 +98,8 @@ void CProjectPropGeneralPage::SetupDataProject()
     TCHAR szBuffer[64];
 
     // Create the icon.
-    m_hIcon = (HICON)LoadImage(_Module.GetResourceInstance(),MAKEINTRESOURCE(IDI_DATAICON),
-        IMAGE_ICON,GetSystemMetrics(SM_CXICON),GetSystemMetrics(SM_CYICON),LR_DEFAULTCOLOR);
+    m_hIcon = NDpiUtil::LoadScaledIcon(_Module.GetResourceInstance(),MAKEINTRESOURCE(IDI_DATAICON),
+        NDpiUtil::GetSystemMetricsDpi(SM_CXICON,NDpiUtil::GetWindowDpi(m_hWnd)));
     SendMessage(GetDlgItem(IDC_ICONSTATIC),STM_SETICON,(WPARAM)m_hIcon,0L);
 
     // Label name.
@@ -127,8 +128,8 @@ void CProjectPropGeneralPage::SetupAudioProject()
     TCHAR szBuffer[64];
 
     // Create the icon.
-    m_hIcon = (HICON)LoadImage(_Module.GetResourceInstance(),MAKEINTRESOURCE(IDI_AUDIOICON),
-        IMAGE_ICON,GetSystemMetrics(SM_CXICON),GetSystemMetrics(SM_CYICON),LR_DEFAULTCOLOR);
+    m_hIcon = NDpiUtil::LoadScaledIcon(_Module.GetResourceInstance(),MAKEINTRESOURCE(IDI_AUDIOICON),
+        NDpiUtil::GetSystemMetricsDpi(SM_CXICON,NDpiUtil::GetWindowDpi(m_hWnd)));
     SendMessage(GetDlgItem(IDC_ICONSTATIC),STM_SETICON,(WPARAM)m_hIcon,0L);
 
     // Label name.
@@ -154,8 +155,8 @@ void CProjectPropGeneralPage::SetupMixedProject()
     TCHAR szBuffer[64];
 
     // Create the icon.
-    m_hIcon = (HICON)LoadImage(_Module.GetResourceInstance(),MAKEINTRESOURCE(IDI_MIXEDICON),
-        IMAGE_ICON,GetSystemMetrics(SM_CXICON),GetSystemMetrics(SM_CYICON),LR_DEFAULTCOLOR);
+    m_hIcon = NDpiUtil::LoadScaledIcon(_Module.GetResourceInstance(),MAKEINTRESOURCE(IDI_MIXEDICON),
+        NDpiUtil::GetSystemMetricsDpi(SM_CXICON,NDpiUtil::GetWindowDpi(m_hWnd)));
     SendMessage(GetDlgItem(IDC_ICONSTATIC),STM_SETICON,(WPARAM)m_hIcon,0L);
 
     // Label name.

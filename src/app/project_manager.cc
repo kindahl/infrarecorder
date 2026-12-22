@@ -29,6 +29,7 @@
 #include "settings.hh"
 #include "cd_text.hh"
 #include "lang_util.hh"
+#include "dpi_util.hh"
 #include "infrarecorder.hh"
 #include "project_manager.hh"
 
@@ -646,11 +647,12 @@ void CProjectManager::SetupDataListView()
         m_pListView->DeleteColumn(0);
 
     // Add the new columns.
-    m_pListView->InsertColumn(0,lngGetString(COLUMN_NAME),LVCFMT_LEFT,250,COLUMN_SUBINDEX_NAME);
-    m_pListView->InsertColumn(1,lngGetString(COLUMN_SIZE),LVCFMT_RIGHT,100,COLUMN_SUBINDEX_SIZE);
-    m_pListView->InsertColumn(2,lngGetString(COLUMN_TYPE),LVCFMT_LEFT,180,COLUMN_SUBINDEX_TYPE);
-    m_pListView->InsertColumn(3,lngGetString(COLUMN_MODIFIED),LVCFMT_LEFT,120,COLUMN_SUBINDEX_MODIFIED);
-    m_pListView->InsertColumn(4,lngGetString(COLUMN_PATH),LVCFMT_LEFT,120,COLUMN_SUBINDEX_PATH);
+    UINT uDpi = NDpiUtil::GetWindowDpi(*m_pListView);
+    m_pListView->InsertColumn(0,lngGetString(COLUMN_NAME),LVCFMT_LEFT,NDpiUtil::Scale(250,uDpi),COLUMN_SUBINDEX_NAME);
+    m_pListView->InsertColumn(1,lngGetString(COLUMN_SIZE),LVCFMT_RIGHT,NDpiUtil::Scale(100,uDpi),COLUMN_SUBINDEX_SIZE);
+    m_pListView->InsertColumn(2,lngGetString(COLUMN_TYPE),LVCFMT_LEFT,NDpiUtil::Scale(180,uDpi),COLUMN_SUBINDEX_TYPE);
+    m_pListView->InsertColumn(3,lngGetString(COLUMN_MODIFIED),LVCFMT_LEFT,NDpiUtil::Scale(120,uDpi),COLUMN_SUBINDEX_MODIFIED);
+    m_pListView->InsertColumn(4,lngGetString(COLUMN_PATH),LVCFMT_LEFT,NDpiUtil::Scale(120,uDpi),COLUMN_SUBINDEX_PATH);
 
     // Update menu items.
     EnableAll(ID_EDIT_NEWFOLDER,true,g_pMainFrame->m_hProjListNoSelMenu);
@@ -676,10 +678,11 @@ void CProjectManager::SetupAudioListView()
         m_pListView->DeleteColumn(0);
 
     // Add the new columns.
-    m_pListView->InsertColumn(0,lngGetString(COLUMN_TRACK),LVCFMT_LEFT,45,COLUMN_SUBINDEX_TRACK);
-    m_pListView->InsertColumn(1,lngGetString(COLUMN_TITLE),LVCFMT_LEFT,220,COLUMN_SUBINDEX_TITLE);
-    m_pListView->InsertColumn(2,lngGetString(COLUMN_LENGTH),LVCFMT_LEFT,60,COLUMN_SUBINDEX_LENGTH);
-    m_pListView->InsertColumn(3,lngGetString(COLUMN_LOCATION),LVCFMT_LEFT,450,COLUMN_SUBINDEX_LOCATION);
+    UINT uDpi = NDpiUtil::GetWindowDpi(*m_pListView);
+    m_pListView->InsertColumn(0,lngGetString(COLUMN_TRACK),LVCFMT_LEFT,NDpiUtil::Scale(45,uDpi),COLUMN_SUBINDEX_TRACK);
+    m_pListView->InsertColumn(1,lngGetString(COLUMN_TITLE),LVCFMT_LEFT,NDpiUtil::Scale(220,uDpi),COLUMN_SUBINDEX_TITLE);
+    m_pListView->InsertColumn(2,lngGetString(COLUMN_LENGTH),LVCFMT_LEFT,NDpiUtil::Scale(60,uDpi),COLUMN_SUBINDEX_LENGTH);
+    m_pListView->InsertColumn(3,lngGetString(COLUMN_LOCATION),LVCFMT_LEFT,NDpiUtil::Scale(450,uDpi),COLUMN_SUBINDEX_LOCATION);
 
     // Update menu items.
     EnableAll(ID_EDIT_NEWFOLDER,false,g_pMainFrame->m_hProjListNoSelMenu);
