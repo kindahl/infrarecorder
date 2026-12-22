@@ -22,9 +22,9 @@
 #pragma warning (disable: 4706)		// "assignment within conditional expression".
 
 // Change these values to use different versions.
-#define WINVER			0x0400
-#define _WIN32_WINNT	0x0500
-#define _WIN32_IE		0x0500
+#define WINVER			0x0601
+#define _WIN32_WINNT	0x0601
+#define _WIN32_IE		0x0700
 #define _RICHEDIT_VER	0x0100
 
 #define VERSION_COMPATIBILITY_CHECK

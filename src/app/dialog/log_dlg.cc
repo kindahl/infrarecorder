@@ -23,6 +23,7 @@
 #include "settings.hh"
 #include "diagnostics.hh"
 #include "version.hh"
+#include "file_dialog_util.hh"
 #include "log_dlg.hh"
 
 // FIXME: No arrow is used, not enough space.
@@ -342,12 +343,18 @@ LRESULT CLogDlg::OnOK(WORD wNotifyCode,WORD wID,HWND hWndCtl,BOOL &bHandled)
 
 LRESULT CLogDlg::OnSaveAs(WORD wNotifyCode,WORD wID,HWND hWndCtl,BOOL &bHandled)
 {
-    WTL::CFileDialog FileDialog(false,_T("txt"),_T("Untitled"),OFN_EXPLORER | OFN_HIDEREADONLY,
-        _T("Text Documents (*.txt)\0*.txt\0All Files (*.*)\0*.*\0\0"),m_hWnd);
-
-    if (FileDialog.DoModal() == IDOK)
+    static const COMDLG_FILTERSPEC kFilters[] =
     {
-        if (!SaveLog(FileDialog.m_szFileName))
+        { L"Text Documents (*.txt)", L"*.txt" },
+        { L"All Files (*.*)", L"*.*" }
+    };
+
+    TCHAR szSelectedFile[MAX_PATH];
+    if (NFileDialogUtil::ShowSaveFileDialog(
+        m_hWnd,_T("txt"),_T("Untitled"),true,kFilters,_countof(kFilters),
+        szSelectedFile,_countof(szSelectedFile)))
+    {
+        if (!SaveLog(szSelectedFile))
             lngMessageBox(m_hWnd,ERROR_FILEWRITE,GENERAL_ERROR,MB_OK | MB_ICONERROR);
     }
 

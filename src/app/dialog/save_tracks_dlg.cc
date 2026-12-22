@@ -22,6 +22,7 @@
 #include "settings.hh"
 #include "string_table.hh"
 #include "lang_util.hh"
+#include "file_dialog_util.hh"
 
 CSaveTracksDlg::CSaveTracksDlg()
 {
@@ -178,10 +179,10 @@ LRESULT CSaveTracksDlg::OnClickedAudioFormatButton(WORD wNotifyCode,WORD wID,HWN
 
 LRESULT CSaveTracksDlg::OnClickedBrowseButton(WORD wNotifyCode,WORD wID,HWND hWndCtl,BOOL &bHandled)
 {
-    CFolderDialog FolderDialog(m_hWnd,lngGetString(MISC_SPECIFYTRACKFOLDER),BIF_NEWDIALOGSTYLE | BIF_RETURNONLYFSDIRS);
-    
-    if (FolderDialog.DoModal() == IDOK)
-        SetDlgItemText(IDC_TARGETEDIT,FolderDialog.GetFolderPath());
+    TCHAR szFolderPath[MAX_PATH];
+    if (NFileDialogUtil::ShowFolderPickerDialog(
+        m_hWnd,lngGetString(MISC_SPECIFYTRACKFOLDER),szFolderPath,_countof(szFolderPath)))
+        SetDlgItemText(IDC_TARGETEDIT,szFolderPath);
 
     return 0;
 }

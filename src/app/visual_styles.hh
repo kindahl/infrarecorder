@@ -18,7 +18,7 @@
 
 #pragma once
 #include <uxtheme.h>
-#include <tmschema.h>
+#include <vssym32.h>
 
 typedef bool (__stdcall *PFNISTHEMEACTIVE)();
 typedef bool(__stdcall *PFNISAPPTHEMED)();

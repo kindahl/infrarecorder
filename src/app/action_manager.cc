@@ -33,6 +33,7 @@
 #include "fixate_dlg.hh"
 #include "progress_dlg.hh"
 #include "simple_progress_dlg.hh"
+#include "file_dialog_util.hh"
 #include "string_table.hh"
 #include "lang_util.hh"
 #include "project_manager.hh"
@@ -687,9 +688,15 @@ INT_PTR CActionManager::BurnCompilation(HWND hWndParent,bool bAppMode)
 
 INT_PTR CActionManager::CreateImage(HWND hWndParent,bool bAppMode)
 {
-    WTL::CFileDialog FileDialog(false,_T("iso"),_T("Untitled"),OFN_EXPLORER | OFN_OVERWRITEPROMPT,
-        _T("Disc Images (*.iso)\0*.iso\0\0"),hWndParent);
-    INT_PTR iResult = FileDialog.DoModal();
+    static const COMDLG_FILTERSPEC kFilters[] =
+    {
+        { L"Disc Images (*.iso)", L"*.iso" }
+    };
+
+    TCHAR szSelectedFile[MAX_PATH];
+    INT_PTR iResult = NFileDialogUtil::ShowSaveFileDialog(
+        hWndParent,_T("iso"),_T("Untitled"),true,kFilters,_countof(kFilters),
+        szSelectedFile,_countof(szSelectedFile)) ? IDOK : IDCANCEL;
 
     if (iResult == IDOK)
     {
@@ -717,7 +724,7 @@ INT_PTR CActionManager::CreateImage(HWND hWndParent,bool bAppMode)
 
         // WARNING: Heap allocation, this memory memory must be freed when the thread exit.
         TCHAR *szFileName = new TCHAR[MAX_PATH];
-        lstrcpy(szFileName,FileDialog.m_szFileName);
+        lstrcpy(szFileName,szSelectedFile);
 
         // Create the new thread.
         unsigned long ulThreadID = 0;
@@ -738,12 +745,20 @@ INT_PTR CActionManager::CreateImage(HWND hWndParent,bool bAppMode)
 
 INT_PTR CActionManager::BurnImage(HWND hWndParent,bool bAppMode)
 {
-    WTL::CFileDialog FileDialog(true,0,0,OFN_FILEMUSTEXIST | OFN_EXPLORER,
-        _T("Disc Images (*.iso, *.cue, *.img)\0*.iso;*.cue;*.img\0Raw Images (*.bin, *.raw)\0*.bin;*.raw\0All Files (*.*)\0*.*\0\0"),hWndParent);
-    INT_PTR iResult = FileDialog.DoModal();
+    static const COMDLG_FILTERSPEC kFilters[] =
+    {
+        { L"Disc Images (*.iso, *.cue, *.img)", L"*.iso;*.cue;*.img" },
+        { L"Raw Images (*.bin, *.raw)", L"*.bin;*.raw" },
+        { L"All Files (*.*)", L"*.*" }
+    };
+
+    TCHAR szSelectedFile[MAX_PATH];
+    INT_PTR iResult = NFileDialogUtil::ShowOpenFileDialog(
+        hWndParent,kFilters,_countof(kFilters),
+        szSelectedFile,_countof(szSelectedFile)) ? IDOK : IDCANCEL;
 
     if (iResult == IDOK)
-        iResult = BurnImageEx(hWndParent,bAppMode,FileDialog.m_szFileName);
+        iResult = BurnImageEx(hWndParent,bAppMode,szSelectedFile);
 
     return iResult;
 }
