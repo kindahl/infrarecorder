@@ -39,22 +39,12 @@ PAVIFILE g_pAVIFile = NULL;
 PAVISTREAM g_pAVIStream = NULL;
 long g_lCurSample = 0;
 CWaveWriter g_WaveWriter;
+bool g_bAVIFileInit = false;
 
 BOOL APIENTRY DllMain(HANDLE hModule,DWORD ul_reason_for_call,LPVOID lpReserved)
 {
-    switch (ul_reason_for_call)
-    {
-        // Initialize COM for the current thread if it hasn't already been initialized.
-        case DLL_PROCESS_ATTACH:
-        case DLL_THREAD_ATTACH:
-            AVIFileInit();
-            break;
-
-        case DLL_PROCESS_DETACH:
-        case DLL_THREAD_DETACH:
-            AVIFileExit();
-            break;
-    };
+    if (ul_reason_for_call == DLL_PROCESS_ATTACH)
+        ::DisableThreadLibraryCalls(static_cast<HMODULE>(hModule));
 
     return TRUE;
 }
@@ -101,10 +91,20 @@ bool WINAPI irc_set_callback(tirc_send_message *pSendMessage)
 bool WINAPI irc_decode_init(const TCHAR *szFileName,int &iNumChannels,
                             int &iSampleRate,int &iBitRate,unsigned __int64 &uiDuration)
 {
+    if (!g_bAVIFileInit)
+    {
+        AVIFileInit();
+        g_bAVIFileInit = true;
+    }
+
     // Open the file.
     HRESULT hResult = AVIFileOpen(&g_pAVIFile,szFileName,OF_SHARE_DENY_NONE,NULL);
     if (FAILED(hResult))
+    {
+        AVIFileExit();
+        g_bAVIFileInit = false;
         return false;
+    }
 
     // Get the first stream in the file (we assume only one audio stream).
     hResult = AVIFileGetStream(g_pAVIFile,&g_pAVIStream,streamtypeAUDIO,0);
@@ -169,17 +169,29 @@ __int64 WINAPI irc_decode_process(unsigned char *pBuffer,__int64 iBufferSize,
 
 bool WINAPI irc_decode_exit()
 {
-    HRESULT hResult = AVIStreamRelease(g_pAVIStream);
-    if (FAILED(hResult))
-        return false;
-    g_pAVIStream = NULL;
+    bool bResult = true;
 
-    hResult = AVIFileRelease(g_pAVIFile);
-    if (FAILED(hResult))
-        return false;
-    g_pAVIFile = NULL;
+    if (g_pAVIStream != NULL)
+    {
+        if (FAILED(AVIStreamRelease(g_pAVIStream)))
+            bResult = false;
+        g_pAVIStream = NULL;
+    }
 
-    return true;
+    if (g_pAVIFile != NULL)
+    {
+        if (FAILED(AVIFileRelease(g_pAVIFile)))
+            bResult = false;
+        g_pAVIFile = NULL;
+    }
+
+    if (g_bAVIFileInit)
+    {
+        AVIFileExit();
+        g_bAVIFileInit = false;
+    }
+
+    return bResult;
 }
 
 bool WINAPI irc_encode_init(const TCHAR *szFileName,int iNumChannels,

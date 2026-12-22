@@ -43,28 +43,38 @@ unsigned __int64 g_uiDecCurrentTime = 0;
 
 // Library helper (since this codec uses dynamic loading of libsndfile.dll).
 CLibraryHelper g_LibraryHelper;
+HMODULE g_hModule = NULL;
+
+static bool EnsureSndFileLoaded()
+{
+    if (g_LibraryHelper.IsLoaded())
+        return true;
+
+    if (g_hModule == NULL)
+        return false;
+
+    TCHAR szFileName[MAX_PATH];
+    if (::GetModuleFileName(g_hModule,szFileName,MAX_PATH - 1) == 0)
+        return false;
+
+    ExtractFilePath(szFileName);
+    lstrcat(szFileName,_T("libsndfile-1.dll"));
+
+    return g_LibraryHelper.Load(szFileName);
+}
 
 BOOL APIENTRY DllMain(HANDLE hModule,DWORD ul_reason_for_call,LPVOID lpReserved)
 {
     switch (ul_reason_for_call)
     {
         case DLL_PROCESS_ATTACH:
-        case DLL_THREAD_ATTACH:
-            // Calculate the full library file name.
-            TCHAR szFileName[MAX_PATH];
-            ::GetModuleFileName((HMODULE)hModule,szFileName,MAX_PATH - 1);
-
-            ExtractFilePath(szFileName);
-            lstrcat(szFileName,_T("libsndfile-1.dll"));
-
-            // Tell the library helper to load the library.
-            g_LibraryHelper.Load(szFileName);
+            g_hModule = static_cast<HMODULE>(hModule);
+            ::DisableThreadLibraryCalls(g_hModule);
             break;
 
         case DLL_PROCESS_DETACH:
-        case DLL_THREAD_DETACH:
-            // The codec has been detached, unload the libsndfile library.
-            g_LibraryHelper.Unload();
+            if (lpReserved == NULL)
+                g_LibraryHelper.Unload();
             break;
     }
 
@@ -113,7 +123,7 @@ bool WINAPI irc_set_callback(tirc_send_message *pSendMessage)
 bool WINAPI irc_decode_init(const TCHAR *szFileName,int &iNumChannels,
                             int &iSampleRate,int &iBitRate,unsigned __int64 &uiDuration)
 {
-    if (!g_LibraryHelper.IsLoaded())
+    if (!EnsureSndFileLoaded())
         return false;
 
     std::string ansi_file_name = ckcore::string::auto_to_ansi<8192>(szFileName);
@@ -242,7 +252,7 @@ bool WINAPI irc_decode_exit()
 bool WINAPI irc_encode_init(const TCHAR *szFileName,int iNumChannels,
                             int iSampleRate,int iBitRate)
 {
-    if (!g_LibraryHelper.IsLoaded())
+    if (!EnsureSndFileLoaded())
         return false;
 
     SF_INFO sfInfo;

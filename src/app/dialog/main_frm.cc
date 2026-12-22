@@ -32,6 +32,7 @@
 #include "settings_manager.hh"
 #include "string_table.hh"
 #include "tree_manager.hh"
+#include "file_dialog_util.hh"
 #include "version.hh"
 #include "project_prop_dlg.hh"
 #include "lang_util.hh"
@@ -374,16 +375,23 @@ bool CMainFrame::InitializeShellTreeView()
         else
         {
             // The selected folder is not the desktop.
-            OpenFolder(g_DynamicSettings.m_szShellDir,hItem,true);
-            
-            CShellTreeItemInfo *pItemInfo2 = (CShellTreeItemInfo *)m_ShellTreeView.GetItemData(m_ShellTreeView.GetSelectedItem());
-
-            if (pItemInfo2->dwFlags == 0)
+            if (OpenFolder(g_DynamicSettings.m_szShellDir,hItem,true))
             {
-                if (pItemInfo2->pParentFolder == 0)
-                    m_pShellListView->BrowseObject(pItemInfo2->pidlSelf,SBSP_SAMEBROWSER | SBSP_ABSOLUTE);
-                else			
-                    m_pShellListView->BrowseObject(pItemInfo2->pidlFullyQual,SBSP_SAMEBROWSER | SBSP_ABSOLUTE);	
+                HTREEITEM hSelItem = m_ShellTreeView.GetSelectedItem();
+                CShellTreeItemInfo *pItemInfo2 = hSelItem != NULL ?
+                    (CShellTreeItemInfo *)m_ShellTreeView.GetItemData(hSelItem) : NULL;
+
+                if (pItemInfo2 != NULL && pItemInfo2->dwFlags == 0)
+                {
+                    if (pItemInfo2->pParentFolder == 0)
+                        m_pShellListView->BrowseObject(pItemInfo2->pidlSelf,SBSP_SAMEBROWSER | SBSP_ABSOLUTE);
+                    else
+                        m_pShellListView->BrowseObject(pItemInfo2->pidlFullyQual,SBSP_SAMEBROWSER | SBSP_ABSOLUTE);
+                }
+            }
+            else
+            {
+                m_ShellTreeView.SelectItem(hItem);
             }
         }
 
@@ -979,14 +987,19 @@ void CMainFrame::SetTitleNormal()
 
 bool CMainFrame::SaveProjectAs()
 {
-    WTL::CFileDialog FileDialog(false,_T("irp"),_T("Untitled"),OFN_EXPLORER | OFN_OVERWRITEPROMPT,
-        _T("Project Files (*.irp)\0*.irp\0\0"),m_hWnd);
+    static const COMDLG_FILTERSPEC kFilters[] =
+    {
+        { L"Project Files (*.irp)", L"*.irp" }
+    };
 
-    if (FileDialog.DoModal() == IDOK)
+    TCHAR szSelectedFile[MAX_PATH];
+    if (NFileDialogUtil::ShowSaveFileDialog(
+        m_hWnd,_T("irp"),_T("Untitled"),true,kFilters,_countof(kFilters),
+        szSelectedFile,_countof(szSelectedFile)))
     {
         CWaitCursor WaitCursor;		// This displays the hourglass cursor.
 
-        lstrcpy(m_szProjectFile,FileDialog.m_szFileName);
+        lstrcpy(m_szProjectFile,szSelectedFile);
 
         // Save the project.
         g_ProjectManager.SaveProject(m_szProjectFile);
@@ -1585,8 +1598,9 @@ LRESULT CMainFrame::OnSLVDoneBrowseObject(UINT uMsg,WPARAM wParam,LPARAM lParam,
 
 bool CMainFrame::OpenSpecialFolder(int iFolder)
 {
-    LPITEMIDLIST pidl;
-    SHGetSpecialFolderLocation(NULL,iFolder,&pidl);
+    LPITEMIDLIST pidl = NULL;
+    if (FAILED(SHGetSpecialFolderLocation(NULL,iFolder,&pidl)) || pidl == NULL)
+        return false;
 
     // First the root item (desktop) is expanded.
     HTREEITEM hRootItem = m_ShellTreeView.GetRootItem();
@@ -1594,26 +1608,30 @@ bool CMainFrame::OpenSpecialFolder(int iFolder)
 
     // Then we search desktop item for the special folder.
     HTREEITEM hItem = m_ShellTreeView.GetChildItem(hRootItem);
+    bool bFound = false;
 
     while (hItem)
     {
         CShellTreeItemInfo *pItemInfo = 
             (CShellTreeItemInfo *)m_ShellTreeView.GetItemData(hItem);
 
-        if (pItemInfo->pParentFolder->CompareIDs(SHCIDS_CANONICALONLY,pItemInfo->pidlSelf,pidl) == 0)
+        if (pItemInfo != NULL && pItemInfo->pParentFolder != NULL && pItemInfo->pidlSelf != NULL &&
+            pItemInfo->pParentFolder->CompareIDs(SHCIDS_CANONICALONLY,pItemInfo->pidlSelf,pidl) == 0)
         {
             m_bEnableTreeSelection = false;
                 m_ShellTreeView.SelectItem(hItem);
                 m_ShellTreeView.Expand(hItem);
             m_bEnableTreeSelection = true;
 
-            return true;
+            bFound = true;
+            break;
         }
 
         hItem = m_ShellTreeView.GetNextVisibleItem(hItem);
     }
 
-    return false;
+    m_PidlHelp.FreePidl(pidl);
+    return bFound;
 }
 
 bool CMainFrame::OpenFolder(TCHAR *szFullPath,HTREEITEM hFrom,bool bExpandMyComp)
@@ -1626,9 +1644,10 @@ bool CMainFrame::OpenFolder(TCHAR *szFullPath,HTREEITEM hFrom,bool bExpandMyComp
     }
 
     HTREEITEM hItem = m_ShellTreeView.GetChildItem(hFrom);
-    CShellTreeItemInfo *pItemInfo = 
-        (CShellTreeItemInfo *)m_ShellTreeView.GetItemData(hItem);
+    if (hItem == NULL)
+        return false;
 
+    CShellTreeItemInfo *pItemInfo = NULL;
     TCHAR szCurName[MAX_PATH];
 
     // It's important that we include the trailing backslash on the current path. Otherwise
@@ -1640,22 +1659,22 @@ bool CMainFrame::OpenFolder(TCHAR *szFullPath,HTREEITEM hFrom,bool bExpandMyComp
 
     while (hItem)
     {
-        pItemInfo = NULL;
         pItemInfo = (CShellTreeItemInfo *)m_ShellTreeView.GetItemData(hItem);
 
-        ATLASSERT(pItemInfo != NULL);
-        m_PidlHelp.GetPathName(pItemInfo->pParentFolder,pItemInfo->pidlSelf,szCurName,MAX_PATH - 1);
-
-        IncludeTrailingBackslash(szCurName);
-        int iCurLength = lstrlen(szCurName);
-
-        if (!_wcsnicmp(szCurName,szFullPath,iCurLength))
+        if (pItemInfo != NULL && pItemInfo->pParentFolder != NULL &&
+            m_PidlHelp.GetPathName(pItemInfo->pParentFolder,pItemInfo->pidlSelf,szCurName,MAX_PATH - 1))
         {
-            m_ShellTreeView.SelectItem(hItem);
-            m_ShellTreeView.Expand(hItem);
+            IncludeTrailingBackslash(szCurName);
+            int iCurLength = lstrlen(szCurName);
 
-            if (iCurLength == iFullLength)
-                break;
+            if (!_wcsnicmp(szCurName,szFullPath,iCurLength))
+            {
+                m_ShellTreeView.SelectItem(hItem);
+                m_ShellTreeView.Expand(hItem);
+
+                if (iCurLength == iFullLength)
+                    break;
+            }
         }
 
         hItem = m_ShellTreeView.GetNextVisibleItem(hItem);
@@ -2923,22 +2942,27 @@ LRESULT CMainFrame::OnFileOpen(WORD wNotifyCode,WORD wID,HWND hWndCtl,BOOL &bHan
     if (!SaveProjectPrompt())
         return 0;
 
-    WTL::CFileDialog FileDialog(true,0,0,OFN_FILEMUSTEXIST | OFN_EXPLORER,
-        _T("Project Files (*.irp)\0*.irp\0\0"),m_hWnd);
+    static const COMDLG_FILTERSPEC kFilters[] =
+    {
+        { L"Project Files (*.irp)", L"*.irp" }
+    };
 
-    if (FileDialog.DoModal() == IDOK)
+    TCHAR szSelectedFile[MAX_PATH];
+    if (NFileDialogUtil::ShowOpenFileDialog(
+        m_hWnd,kFilters,_countof(kFilters),
+        szSelectedFile,_countof(szSelectedFile)))
     {
         // Disable the welcome screen if active.
         ShowWelcomePane(false);
 
         CWaitCursor WaitCursor;		// This displays the hourglass cursor.
 
-        if (g_ProjectManager.LoadProject(FileDialog.m_szFileName))
+        if (g_ProjectManager.LoadProject(szSelectedFile))
         {
             // Update the view.
             g_TreeManager.Refresh();
 
-            lstrcpy(m_szProjectFile,FileDialog.m_szFileName);
+            lstrcpy(m_szProjectFile,szSelectedFile);
             SetTitleFile(m_szProjectFile);
         }
     }
@@ -3103,14 +3127,19 @@ LRESULT CMainFrame::OnAdd(WORD wNotifyCode,WORD wID,HWND hWndCtl,BOOL &bHandled)
 
 LRESULT CMainFrame::OnImport(WORD wNotifyCode,WORD wID,HWND hWndCtl,BOOL &bHandled)
 {
-    WTL::CFileDialog FileDialog(true,0,0,OFN_FILEMUSTEXIST | OFN_EXPLORER,
-        _T("File List (*.txt,*.m3u)\0*.txt;*.m3u\0\0"),m_hWnd);
+    static const COMDLG_FILTERSPEC kFilters[] =
+    {
+        { L"File List (*.txt,*.m3u)", L"*.txt;*.m3u" }
+    };
 
-    if (FileDialog.DoModal() == IDOK)
+    TCHAR szSelectedFile[MAX_PATH];
+    if (NFileDialogUtil::ShowOpenFileDialog(
+        m_hWnd,kFilters,_countof(kFilters),
+        szSelectedFile,_countof(szSelectedFile)))
     {
         CWaitCursor WaitCursor;		// This displays the hourglass cursor.
 
-        if (!g_ProjectManager.Import(FileDialog.m_szFileName))
+        if (!g_ProjectManager.Import(szSelectedFile))
             lngMessageBox(m_hWnd,ERROR_PROJECT_IMPORT,GENERAL_ERROR,MB_OK | MB_ICONERROR);
     }
 

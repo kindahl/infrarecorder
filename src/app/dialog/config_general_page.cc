@@ -21,6 +21,7 @@
 #include "settings.hh"
 #include "lang_util.hh"
 #include "registry.hh"
+#include "file_dialog_util.hh"
 #include "config_general_page.hh"
 
 CConfigGeneralPage::CConfigGeneralPage()
@@ -388,7 +389,6 @@ LRESULT CConfigGeneralPage::OnRememberShellCheck(WORD wNotifyCode,WORD wID,HWND 
 
 LRESULT CConfigGeneralPage::OnFolderBrowse(WORD wNotifyCode,WORD wID,HWND hWndCtl,BOOL &bHandled)
 {
-    CFolderDialog FolderDialog(m_hWnd,lngGetString(MISC_SPECIFYFOLDER),BIF_NEWDIALOGSTYLE | BIF_RETURNONLYFSDIRS);
     int iControlID;
 
     switch (wID)
@@ -408,8 +408,10 @@ LRESULT CConfigGeneralPage::OnFolderBrowse(WORD wNotifyCode,WORD wID,HWND hWndCt
         }
     }
 
-    if (FolderDialog.DoModal() == IDOK)
-        SetDlgItemText(iControlID,FolderDialog.GetFolderPath());
+    TCHAR szFolderPath[MAX_PATH];
+    if (NFileDialogUtil::ShowFolderPickerDialog(
+        m_hWnd,lngGetString(MISC_SPECIFYFOLDER),szFolderPath,_countof(szFolderPath)))
+        SetDlgItemText(iControlID,szFolderPath);
 
     bHandled = false;
     return 0;

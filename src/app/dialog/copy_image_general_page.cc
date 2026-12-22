@@ -26,6 +26,7 @@
 #include "version.hh"
 #include "visual_styles.hh"
 #include "device_util.hh"
+#include "file_dialog_util.hh"
 #include "copy_image_general_page.hh"
 
 CCopyImageGeneralPage::CCopyImageGeneralPage()
@@ -113,7 +114,10 @@ void CCopyImageGeneralPage::InitRefreshButton()
     if (g_WinVer.m_ulMajorCCVersion >= 6)
     {
         // Get color depth (minimum requirement is 32-bits for alpha blended images).
-        int iBitsPixel = GetDeviceCaps(::GetDC(HWND_DESKTOP),BITSPIXEL);
+        HDC hDesktopDC = ::GetDC(HWND_DESKTOP);
+        int iBitsPixel = hDesktopDC != NULL ? GetDeviceCaps(hDesktopDC,BITSPIXEL) : 32;
+        if (hDesktopDC != NULL)
+            ::ReleaseDC(HWND_DESKTOP,hDesktopDC);
 
         m_hRefreshImageList = ImageList_Create(16,16,ILC_COLOR32 | (iBitsPixel < 32 ? ILC_MASK : 0),0,1);
         ImageList_AddIcon(m_hRefreshImageList,m_hRefreshIcon);
@@ -214,6 +218,8 @@ LRESULT CCopyImageGeneralPage::OnTimer(UINT uMsg,WPARAM wParam,LPARAM lParam,BOO
 {
     ckmmc::Device *pDevice =
         reinterpret_cast<ckmmc::Device *>(m_SourceCombo.GetItemData(m_SourceCombo.GetCurSel()));
+    if (pDevice == NULL)
+        return TRUE;
 
     ATLASSERT(sizeof(ckmmc::Device *) == sizeof(LPARAM));
 
@@ -237,7 +243,8 @@ LRESULT CCopyImageGeneralPage::OnSourceChange(WORD wNotifyCode,WORD wID,HWND hWn
 
     // Kill any already running timers.
     ::KillTimer(m_hWnd,TIMER_ID);
-    ::SetTimer(m_hWnd,TIMER_ID,TIMER_INTERVAL,NULL);
+    if (pSrcDevice != NULL)
+        ::SetTimer(m_hWnd,TIMER_ID,TIMER_INTERVAL,NULL);
 
     // Initialize the drive media.
     GetParentWindow(this).SendMessage(WM_CHECKMEDIA_BROADCAST,0,
@@ -258,12 +265,28 @@ LRESULT CCopyImageGeneralPage::OnRefresh(WORD wNotifyCode,WORD wID,HWND hWndCtl,
 
 LRESULT CCopyImageGeneralPage::OnBrowse(WORD wNotifyCode,WORD wID,HWND hWndCtl,BOOL &bHandled)
 {
-    WTL::CFileDialog FileDialog(false,_T("iso"),_T("Untitled"),OFN_EXPLORER | OFN_OVERWRITEPROMPT,
-        _T("Disc Images (*.iso)\0*.iso\0\0"),m_hWnd);
-    
-    if (FileDialog.DoModal() == IDOK)
+    static const COMDLG_FILTERSPEC kFilters[] =
     {
-        SetDlgItemText(IDC_IMAGEEDIT,FileDialog.m_szFileName);
+        { L"Disc Images (*.iso)", L"*.iso" }
+    };
+
+    // Pause background SCSI media polling while the modal shell dialog is open.
+    ::KillTimer(m_hWnd,TIMER_ID);
+
+    TCHAR szFileName[MAX_PATH];
+    bool bSelected = NFileDialogUtil::ShowSaveFileDialog(
+        m_hWnd,_T("iso"),_T("Untitled"),true,kFilters,_countof(kFilters),
+        szFileName,_countof(szFileName));
+
+    ckmmc::Device *pSrcDevice =
+        reinterpret_cast<ckmmc::Device *>(m_SourceCombo.GetItemData(
+                                          m_SourceCombo.GetCurSel()));
+    if (pSrcDevice != NULL)
+        ::SetTimer(m_hWnd,TIMER_ID,TIMER_INTERVAL,NULL);
+
+    if (bSelected)
+    {
+        SetDlgItemText(IDC_IMAGEEDIT,szFileName);
         ::EnableWindow(::GetDlgItem(GetParent(),IDOK),true);
     }
 

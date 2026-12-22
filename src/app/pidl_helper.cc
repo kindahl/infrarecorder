@@ -67,7 +67,11 @@ bool CPidlHelper::Split(LPCITEMIDLIST pidl,LPITEMIDLIST *pParent,LPITEMIDLIST *p
 
         if (!*pChild)
         {
-            ILFree(*pParent);
+            if (pParent && *pParent)
+            {
+                ILFree(*pParent);
+                *pParent = NULL;
+            }
             return false;
         }
     }
@@ -143,18 +147,22 @@ bool CPidlHelper::GetPathName(LPCITEMIDLIST pidl,TCHAR *szPathName)
 */
 bool CPidlHelper::GetPidl(TCHAR *szPathName,LPITEMIDLIST *ppidl)
 {
-    CComBSTR cbsPath(szPathName);
+    if (!szPathName || !ppidl)
+        return false;
+
+    *ppidl = NULL;
+
     USES_CONVERSION;
     LPWSTR wszPath = const_cast<LPWSTR>(T2CW(szPathName));
-    //HRVERIFY(wszPath);
 
-    CComPtr<IShellFolder>spShellFolder;
-    SHGetDesktopFolder(&spShellFolder);
+    CComPtr<IShellFolder> spShellFolder;
+    if (FAILED(SHGetDesktopFolder(&spShellFolder)))
+        return false;
 
-    ULONG dwEaten;
-    spShellFolder->ParseDisplayName(0,0,wszPath,&dwEaten,ppidl,0);
+    ULONG dwEaten = 0;
+    HRESULT hr = spShellFolder->ParseDisplayName(0,0,wszPath,&dwEaten,ppidl,0);
 
-    return (ppidl != NULL);
+    return SUCCEEDED(hr) && *ppidl != NULL;
 }
 
 /*

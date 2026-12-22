@@ -21,7 +21,7 @@
 #include "resource.h"
 #include "main_view.hh"
 
-CMainView::CMainView() : m_uiBorderSize(MAINVIEW_THEMEDBORDER_SIZE),
+CMainView::CMainView() : _baseClass(false),m_uiBorderSize(MAINVIEW_THEMEDBORDER_SIZE),
     m_bHintBar(false),m_HintType(HT_INFORMATION),
     m_ButtonState(BS_NORMAL),
     m_hIconImageList(NULL),m_hCloseImageList(NULL)

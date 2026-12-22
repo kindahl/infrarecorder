@@ -25,6 +25,7 @@
 #include "add_boot_image_dlg.hh"
 #include "project_manager.hh"
 #include "trans_util.hh"
+#include "file_dialog_util.hh"
 
 CProjectPropBootPage::CProjectPropBootPage()
 {
@@ -203,16 +204,21 @@ LRESULT CProjectPropBootPage::OnListAdd(WORD wNotifyCode,WORD wID,HWND hWndCtl,B
         return 0;
     }
 
-    WTL::CFileDialog FileDialog(true,0,0,OFN_FILEMUSTEXIST | OFN_EXPLORER,
-        _T("All Files (*.*)\0*.*\0\0"),m_hWnd);
+    static const COMDLG_FILTERSPEC kFilters[] =
+    {
+        { L"All Files (*.*)", L"*.*" }
+    };
 
-    if (FileDialog.DoModal() == IDOK)
+    TCHAR szSelectedFile[MAX_PATH];
+    if (NFileDialogUtil::ShowOpenFileDialog(
+        m_hWnd,kFilters,_countof(kFilters),
+        szSelectedFile,_countof(szSelectedFile)))
     {
         CProjectBootImage *pBootImage = new CProjectBootImage();
-        pBootImage->m_FullPath = FileDialog.m_szFileName;
+        pBootImage->m_FullPath = szSelectedFile;
 
-        ExtractFileName(FileDialog.m_szFileName);
-        pBootImage->m_LocalName = FileDialog.m_szFileName;
+        ExtractFileName(szSelectedFile);
+        pBootImage->m_LocalName = szSelectedFile;
 
         CAddBootImageDlg AddBootImageDlg(pBootImage,false);
 

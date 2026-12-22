@@ -1307,6 +1307,7 @@
     <None Include="dialog\wait_dlg.hh" />
     <None Include="utility\audio_util.hh" />
     <None Include="utility\device_util.hh" />
+    <None Include="utility\file_dialog_util.hh" />
     <None Include="utility\lang_util.hh" />
     <None Include="utility\shell_ext_util.hh" />
     <None Include="utility\trans_util.hh" />

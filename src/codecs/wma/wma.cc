@@ -44,30 +44,29 @@ CWMAReader *g_pWMAReader = NULL;
 // Encoder configuration.
 CEncoderConfig g_EncoderConfig;
 
-// Is set to true of we should uninitialize COM when we close.
-bool g_bDeInitializeCOM = false;
+// Track whether we initialized COM for decode/encode sessions.
+bool g_bDecodeComInit = false;
+bool g_bEncodeComInit = false;
+
+static bool EnsureWMALoaded()
+{
+    if (!g_LibraryHelper.IsLoaded())
+        g_LibraryHelper.Load(_T("wmvcore.dll"));
+
+    return g_LibraryHelper.IsLoaded();
+}
 
 BOOL APIENTRY DllMain(HANDLE hModule,DWORD ul_reason_for_call,LPVOID lpReserved)
 {
     switch (ul_reason_for_call)
     {
-        // Initialize COM for the current thread if it hasn't already been initialized.
         case DLL_PROCESS_ATTACH:
-        case DLL_THREAD_ATTACH:
-            if (CoInitialize(NULL) == S_OK)
-                g_bDeInitializeCOM = true;
-
-            // Tell the library helper to load the WM library.
-            g_LibraryHelper.Load(_T("wmvcore.dll"));
+            ::DisableThreadLibraryCalls(static_cast<HMODULE>(hModule));
             break;
 
         case DLL_PROCESS_DETACH:
-        case DLL_THREAD_DETACH:
-            if (g_bDeInitializeCOM)
-                CoUninitialize();
-
-            // The codec has been detached, unload the libsndfile library.
-            g_LibraryHelper.Unload();
+            if (lpReserved == NULL)
+                g_LibraryHelper.Unload();
             break;
     };
  
@@ -165,25 +164,38 @@ bool WINAPI irc_set_callback(tirc_send_message *pSendMessage)
     return true;
 }
 
+static bool CleanupDecodeFailure()
+{
+    if (g_pWMAReader != NULL)
+    {
+        delete g_pWMAReader;
+        g_pWMAReader = NULL;
+    }
+    if (g_bDecodeComInit)
+    {
+        CoUninitialize();
+        g_bDecodeComInit = false;
+    }
+    return false;
+}
+
 bool WINAPI irc_decode_init(const TCHAR *szFileName,int &iNumChannels,
                             int &iSampleRate,int &iBitRate,unsigned __int64 &uiDuration)
 {
     if (g_pWMAReader != NULL)
         return false;
 
-    if (!g_LibraryHelper.IsLoaded())
+    if (!EnsureWMALoaded())
         return false;
+
+    HRESULT hrCom = CoInitializeEx(NULL,COINIT_APARTMENTTHREADED);
+    g_bDecodeComInit = (hrCom == S_OK);
 
     // Create the reader.
     g_pWMAReader = new CWMAReader();
 
     if (!g_pWMAReader->Open(szFileName))
-    {
-        delete g_pWMAReader;
-        g_pWMAReader = NULL;
-
-        return false;
-    }
+        return CleanupDecodeFailure();
 
     // Load media information.
     IWMOutputMediaProps *pProps = NULL;
@@ -191,12 +203,7 @@ bool WINAPI irc_decode_init(const TCHAR *szFileName,int &iNumChannels,
 
     HRESULT hResult = g_pWMAReader->m_pWMReader->GetOutputProps(0,&pProps);
     if (FAILED(hResult))
-    {
-        delete g_pWMAReader;
-        g_pWMAReader = NULL;
-
-        return false;
-    }
+        return CleanupDecodeFailure();
 
     // Load media type information.
     unsigned long ulType = 0;
@@ -204,59 +211,36 @@ bool WINAPI irc_decode_init(const TCHAR *szFileName,int &iNumChannels,
     if (FAILED(hResult))
     {
         pProps->Release();
-
-        delete g_pWMAReader;
-        g_pWMAReader = NULL;
-
-        return false;
+        return CleanupDecodeFailure();
     }
 
     pMediaType = (WM_MEDIA_TYPE *)new unsigned char[ulType];
     if (pMediaType == NULL)
     {
         pProps->Release();
-
-        delete g_pWMAReader;
-        g_pWMAReader = NULL;
-
-        return false;
+        return CleanupDecodeFailure();
     }
 
     hResult = pProps->GetMediaType(pMediaType,&ulType);
     if (FAILED(hResult))
     {
         delete [] pMediaType;
-
         pProps->Release();
-
-        delete g_pWMAReader;
-        g_pWMAReader = NULL;
-
-        return false;
+        return CleanupDecodeFailure();
     }
 
     if (pMediaType->majortype != WMMEDIATYPE_Audio)
     {
         delete [] pMediaType;
-
         pProps->Release();
-
-        delete g_pWMAReader;
-        g_pWMAReader = NULL;
-
-        return false;
+        return CleanupDecodeFailure();
     }
 
     if (pMediaType->formattype != WMFORMAT_WaveFormatEx)
     {
         delete [] pMediaType;
-
         pProps->Release();
-
-        delete g_pWMAReader;
-        g_pWMAReader = NULL;
-
-        return false;
+        return CleanupDecodeFailure();
     }
 
     WAVEFORMATEX *pAudioInfo = (WAVEFORMATEX *)pMediaType->pbFormat;
@@ -273,12 +257,7 @@ bool WINAPI irc_decode_init(const TCHAR *szFileName,int &iNumChannels,
     IWMHeaderInfo *pHeaderInfo;
     hResult = g_pWMAReader->m_pWMReader->QueryInterface(IID_IWMHeaderInfo,(VOID **)&pHeaderInfo);
     if (FAILED(hResult))
-    {
-        delete g_pWMAReader;
-        g_pWMAReader = NULL;
-
-        return false;
-    }
+        return CleanupDecodeFailure();
 
     unsigned short usStreamNum = 0;
     unsigned short usLength = 0;
@@ -289,21 +268,11 @@ bool WINAPI irc_decode_init(const TCHAR *szFileName,int &iNumChannels,
     hResult = pHeaderInfo->GetAttributeByName(&usStreamNum,
         g_wszWMDuration,&wmtType,NULL,&usLength);
     if (FAILED(hResult) && (hResult != ASF_E_NOTFOUND))
-    {
-        delete g_pWMAReader;
-        g_pWMAReader = NULL;
-
-        return false;
-    }
+        return CleanupDecodeFailure();
 
     pBuffer = new unsigned char[usLength];
     if (pBuffer == NULL)
-    {
-        delete g_pWMAReader;
-        g_pWMAReader = NULL;
-
-        return false;
-    }
+        return CleanupDecodeFailure();
 
     // Get the actual value.
     hResult = pHeaderInfo->GetAttributeByName(&usStreamNum,
@@ -348,7 +317,33 @@ bool WINAPI irc_decode_exit()
         g_pWMAReader = NULL;
     }
 
+    if (g_bDecodeComInit)
+    {
+        CoUninitialize();
+        g_bDecodeComInit = false;
+    }
+
     return true;
+}
+
+static bool CleanupEncodeFailure()
+{
+    if (g_pWMWriter != NULL)
+    {
+        g_pWMWriter->Release();
+        g_pWMWriter = NULL;
+    }
+    if (g_pWMProfile != NULL)
+    {
+        g_pWMProfile->Release();
+        g_pWMProfile = NULL;
+    }
+    if (g_bEncodeComInit)
+    {
+        CoUninitialize();
+        g_bEncodeComInit = false;
+    }
+    return false;
 }
 
 bool WINAPI irc_encode_init(const TCHAR *szFileName,int iNumChannels,
@@ -357,19 +352,22 @@ bool WINAPI irc_encode_init(const TCHAR *szFileName,int iNumChannels,
     if (g_pWMWriter != NULL || g_pWMProfile != NULL)
         return false;
 
-    if (!g_LibraryHelper.IsLoaded())
+    if (!EnsureWMALoaded())
         return false;
 
     // Currently only one configuration of input data is supported.
     if (iNumChannels != 2 || iSampleRate != 44100 || iBitRate != (iSampleRate << 4))
         return false;
 
+    HRESULT hrCom = CoInitializeEx(NULL,COINIT_APARTMENTTHREADED);
+    g_bEncodeComInit = (hrCom == S_OK);
+
     // Load profile.
     HRESULT hResult = LoadSystemProfile(g_EncoderConfig.m_iProfile,&g_pWMProfile);
     if (FAILED(hResult))
     {
         LocalSendMessage(IRC_MESSAGE_ERROR,_T("Failed to load the selected system profile."));
-        return false;
+        return CleanupEncodeFailure();
     }
 
     // Create a WMWriter for the output file and set the profile.
@@ -377,7 +375,7 @@ bool WINAPI irc_encode_init(const TCHAR *szFileName,int iNumChannels,
     if (FAILED(hResult))
     {
         LocalSendMessage(IRC_MESSAGE_ERROR,_T("Failed to create WMWriter."));
-        return false;
+        return CleanupEncodeFailure();
     }
 
     //  Save profile to writer.
@@ -385,7 +383,7 @@ bool WINAPI irc_encode_init(const TCHAR *szFileName,int iNumChannels,
     if (FAILED(hResult))
     {
         LocalSendMessage(IRC_MESSAGE_ERROR,_T("Failed to set WMWriter profile."));
-        return false;
+        return CleanupEncodeFailure();
     }
 
     // Set output file name.
@@ -393,7 +391,7 @@ bool WINAPI irc_encode_init(const TCHAR *szFileName,int iNumChannels,
     if (FAILED(hResult))
     {
         LocalSendMessage(IRC_MESSAGE_ERROR,_T("Failed to set WMWrite output file name."));
-        return false;
+        return CleanupEncodeFailure();
     }
 
     // Start writing.
@@ -409,7 +407,7 @@ bool WINAPI irc_encode_init(const TCHAR *szFileName,int iNumChannels,
         else
             LocalSendMessage(IRC_MESSAGE_ERROR,_T("Failed to start the writing process."));
 
-        return false;
+        return CleanupEncodeFailure();
     }
 
     g_uiEncodedData = 0;
@@ -493,12 +491,14 @@ __int64 WINAPI irc_encode_flush()
 
 bool WINAPI irc_encode_exit()
 {
+    bool bResult = true;
+
     // Release the writer resources.
     if (g_pWMWriter != NULL)
     {
         HRESULT hResult = g_pWMWriter->EndWriting();
         if (FAILED(hResult))
-            return false;
+            bResult = false;
 
         g_pWMWriter->Release();
         g_pWMWriter = NULL;
@@ -511,16 +511,25 @@ bool WINAPI irc_encode_exit()
         g_pWMProfile = NULL;
     }
 
-    return true;
+    if (g_bEncodeComInit)
+    {
+        CoUninitialize();
+        g_bEncodeComInit = false;
+    }
+
+    return bResult;
 }
 
 bool WINAPI irc_encode_config()
 {
-    if (!g_LibraryHelper.IsLoaded())
+    if (!EnsureWMALoaded())
         return false;
 
+    HRESULT hrCom = CoInitializeEx(NULL,COINIT_APARTMENTTHREADED);
     CConfigDlg ConfigDlg(&g_EncoderConfig);
     ConfigDlg.DoModal();
+    if (hrCom == S_OK)
+        CoUninitialize();
 
     return true;
 }

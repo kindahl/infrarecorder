@@ -23,7 +23,7 @@
 #define MAINVIEW_THEMEDBORDER_SIZE				4
 #define MAINVIEW_HINTBAR_SIZE					28
 
-class CMainView : public CSplitterWindowImpl<CMainView,false>
+class CMainView : public CSplitterWindowImpl<CMainView>
 {
 public:
     enum eHintType
@@ -60,7 +60,7 @@ public:
     CMainView();
     ~CMainView();
 
-    typedef CSplitterWindowImpl<CMainView,false> _baseClass;
+    typedef CSplitterWindowImpl<CMainView> _baseClass;
 
     BEGIN_MSG_MAP(CMainView)
         MESSAGE_HANDLER(WM_CREATE,OnCreate)
