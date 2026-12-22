@@ -37,6 +37,11 @@ bool CCodec::Load(const TCHAR *szFileName)
     if (m_hInstance == NULL)
         return false;
 
+    // Prevent legacy codec DLLs from running DllMain(DLL_THREAD_ATTACH) on
+    // unrelated OS/Shell worker threads (which previously poisoned threads
+    // with STA COM via wma.irc/wave.irc and crashed p9np.dll on Win10/11).
+    ::DisableThreadLibraryCalls(m_hInstance);
+
     irc_capabilities = (tirc_capabilities)GetProcAddress(m_hInstance,"irc_capabilities");
     if (!irc_capabilities)
         return false;
