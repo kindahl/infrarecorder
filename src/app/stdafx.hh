@@ -38,6 +38,10 @@ extern CAppModule _Module;
 #include <atlframe.h>
 #include <atlctrls.h>
 #include <atldlgs.h>
+// CMainFrame populates m_CmdBar.m_hImageList and m_CmdBar.m_arrCommand directly
+// without populating WTL 10's m_arrVistaBitmap; disable Vista menu bitmap mode
+// to prevent E_BOUNDS (0x8000000B) in CCommandBarCtrlImpl::OnInitMenuPopup.
+#define _WTL_CMDBAR_VISTA_MENUS 0
 #include <atlctrlw.h>
 #include <atlctrlx.h>		// CWaitCursor
 #include <atlsplit.h>		// CSplitterWindowImpl
