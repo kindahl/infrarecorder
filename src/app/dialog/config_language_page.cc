@@ -17,6 +17,7 @@
  */
 
 #include "stdafx.hh"
+#include "theme_util.hh"
 #include <base/lng_processor.hh>
 #include "config_language_page.hh"
 #include "string_table.hh"
@@ -205,6 +206,8 @@ LRESULT CConfigLanguagePage::OnInitDialog(UINT uMsg,WPARAM wParam,LPARAM lParam,
 
     // Translate the window.
     Translate();
+
+    NThemeUtil::AttachDialogTheme(m_hWnd);
 
     return TRUE;
 }

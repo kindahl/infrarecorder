@@ -17,6 +17,7 @@
  */
 
 #include "stdafx.hh"
+#include "theme_util.hh"
 #include "disc_general_page.hh"
 #include "string_table.hh"
 #include "lang_util.hh"
@@ -435,6 +436,8 @@ LRESULT CDiscGeneralPage::OnInitDialog(UINT uMsg,WPARAM wParam,LPARAM lParam,BOO
 
     // Translate the window.
     Translate();
+
+    NThemeUtil::AttachDialogTheme(m_hWnd);
 
     return TRUE;
 }

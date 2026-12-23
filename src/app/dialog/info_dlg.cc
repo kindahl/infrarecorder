@@ -17,6 +17,7 @@
  */
 
 #include "stdafx.hh"
+#include "theme_util.hh"
 #include "info_dlg.hh"
 #include "string_table.hh"
 #include "settings.hh"
@@ -153,6 +154,8 @@ LRESULT CInfoDlg::OnInitDialog(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &bHand
     // Disable the cancel button if necessary.
     if (m_iFlags & INFODLG_NOCANCEL)
         ::EnableWindow(GetDlgItem(IDCANCEL),FALSE);
+
+    NThemeUtil::AttachDialogTheme(m_hWnd);
 
     return TRUE;
 }

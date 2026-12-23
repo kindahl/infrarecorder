@@ -398,6 +398,22 @@
     </Manifest>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="utility\svg_util.cc">
+      <PrecompiledHeaderFile Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">stdafx.hh</PrecompiledHeaderFile>
+      <PrecompiledHeaderFile Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">stdafx.hh</PrecompiledHeaderFile>
+      <PrecompiledHeaderFile Condition="'$(Configuration)|$(Platform)'=='ReleaseP|Win32'">stdafx.hh</PrecompiledHeaderFile>
+      <PrecompiledHeaderFile Condition="'$(Configuration)|$(Platform)'=='ReleaseP|x64'">stdafx.hh</PrecompiledHeaderFile>
+      <PrecompiledHeaderFile Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">stdafx.hh</PrecompiledHeaderFile>
+      <PrecompiledHeaderFile Condition="'$(Configuration)|$(Platform)'=='Release|x64'">stdafx.hh</PrecompiledHeaderFile>
+    </ClCompile>
+    <ClCompile Include="utility\theme_util.cc">
+      <PrecompiledHeaderFile Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">stdafx.hh</PrecompiledHeaderFile>
+      <PrecompiledHeaderFile Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">stdafx.hh</PrecompiledHeaderFile>
+      <PrecompiledHeaderFile Condition="'$(Configuration)|$(Platform)'=='ReleaseP|Win32'">stdafx.hh</PrecompiledHeaderFile>
+      <PrecompiledHeaderFile Condition="'$(Configuration)|$(Platform)'=='ReleaseP|x64'">stdafx.hh</PrecompiledHeaderFile>
+      <PrecompiledHeaderFile Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">stdafx.hh</PrecompiledHeaderFile>
+      <PrecompiledHeaderFile Condition="'$(Configuration)|$(Platform)'=='Release|x64'">stdafx.hh</PrecompiledHeaderFile>
+    </ClCompile>
     <ClCompile Include="action_manager.cc">
       <PrecompiledHeaderFile Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">stdafx.hh</PrecompiledHeaderFile>
       <PrecompiledHeaderFile Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">stdafx.hh</PrecompiledHeaderFile>
@@ -1325,8 +1341,12 @@
     <None Include="dialog\wait_dlg.hh" />
     <None Include="utility\audio_util.hh" />
     <None Include="utility\device_util.hh" />
+    <None Include="control\themed_command_bar.hh" />
+    <None Include="control\themed_controls.hh" />
     <None Include="utility\dpi_util.hh" />
     <None Include="utility\file_dialog_util.hh" />
+    <None Include="utility\svg_util.hh" />
+    <None Include="utility\theme_util.hh" />
     <None Include="infrarecorder.manifest" />
     <None Include="utility\lang_util.hh" />
     <None Include="utility\shell_ext_util.hh" />

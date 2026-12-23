@@ -17,6 +17,7 @@
  */
 
 #include "stdafx.hh"
+#include "theme_util.hh"
 #include "infrarecorder.hh"
 #include "string_table.hh"
 #include "device_util.hh"
@@ -127,6 +128,8 @@ LRESULT CFixateDlg::OnInitDialog(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &bHa
 
     // Translate the window.
     Translate();
+
+    NThemeUtil::AttachDialogTheme(m_hWnd);
 
     return TRUE;
 }

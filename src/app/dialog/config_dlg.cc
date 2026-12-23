@@ -17,6 +17,7 @@
  */
 
 #include "stdafx.hh"
+#include "theme_util.hh"
 #include "config_dlg.hh"
 #include "string_table.hh"
 #include "lang_util.hh"
@@ -45,6 +46,7 @@ LRESULT CConfigDlg::OnShowWindow(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &bHa
     if (wParam == TRUE && !m_bCentered)
     {
         CenterWindow();
+        NThemeUtil::AttachDialogTheme(m_hWnd);
         m_bCentered = true;
     }
 

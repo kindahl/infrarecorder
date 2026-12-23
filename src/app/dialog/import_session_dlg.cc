@@ -17,6 +17,7 @@
  */
 
 #include "stdafx.hh"
+#include "theme_util.hh"
 #include "string_table.hh"
 #include "settings.hh"
 #include "lang_util.hh"
@@ -157,6 +158,8 @@ LRESULT CImportSessionDlg::OnInitDialog(UINT uMsg,WPARAM wParam,LPARAM lParam,BO
         BOOL bDymmy;
         OnDeviceChange(NULL,NULL,NULL,bDymmy);
     }
+
+    NThemeUtil::AttachDialogTheme(m_hWnd);
 
     return TRUE;
 }

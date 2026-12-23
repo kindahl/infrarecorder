@@ -42,6 +42,10 @@
 #define TOOLBAR_ICON_SMALL				0
 #define TOOLBAR_ICON_LARGE				1
 
+#define THEME_LIGHT						0
+#define THEME_DARK						1
+#define THEME_SYSTEM					2
+
 // FIFO_MAX was previously set to 128 MiB, which I found to be too low nowadays.
 // Just think of the 4.7 GiB on a DVD, or the upcoming 25 GiB on a Blu-ray,
 // those devices can write 128 MiB in a few of seconds. However,
@@ -115,6 +119,7 @@ public:
     bool m_bShowWizard;
     int m_iGraceTime;
     int m_iFIFOSize;
+    int m_iThemeMode;
 
     TCHAR m_szTempPath[MAX_PATH];
 
@@ -144,6 +149,7 @@ public:
         m_bShowWizard = true;
         m_iGraceTime = 5;			// Five seconds by default.
         m_iFIFOSize = 4;			// 4 MiB by default.
+        m_iThemeMode = THEME_LIGHT;
 
         // Path to system temporary directory.
         m_szTempPath[0] = '\0';

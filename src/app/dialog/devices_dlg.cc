@@ -17,6 +17,7 @@
  */
 
 #include "stdafx.hh"
+#include "theme_util.hh"
 #include <base/string_util.hh>
 #include "infrarecorder.hh"
 #include "device_dlg.hh"
@@ -167,6 +168,8 @@ LRESULT CDevicesDlg::OnInitDialog(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &bH
 
     // Translate the window.
     Translate();
+
+    NThemeUtil::AttachDialogTheme(m_hWnd);
 
     return TRUE;
 }

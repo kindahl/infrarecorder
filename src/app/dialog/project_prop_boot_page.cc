@@ -27,6 +27,8 @@
 #include "trans_util.hh"
 #include "file_dialog_util.hh"
 #include "dpi_util.hh"
+#include "svg_util.hh"
+#include "theme_util.hh"
 
 CProjectPropBootPage::CProjectPropBootPage()
 {
@@ -75,17 +77,12 @@ bool CProjectPropBootPage::Translate()
 void CProjectPropBootPage::InitToolBarImageList()
 {
     int iSm = NDpiUtil::Scale(16,m_hWnd);
-    
-    if (g_WinVer.m_ulMajorCCVersion >= 6)
-    {
-        m_hToolBarImageList = NDpiUtil::CreateScaledImageList(
-            _Module.GetResourceInstance(),IDB_MINITOOLBARBITMAP,7,iSm,iSm,false);
-    }
-    else
-    {
-        m_hToolBarImageList = NDpiUtil::CreateScaledImageList(
-            _Module.GetResourceInstance(),IDB_MINITOOLBARBITMAP_,7,iSm,iSm,true,RGB(255,0,255));
-    }
+    static const UINT kMiniIds[7] = {
+        IDR_SVG_MINI_0, IDR_SVG_MINI_1, IDR_SVG_MINI_2, IDR_SVG_MINI_3,
+        IDR_SVG_MINI_4, IDR_SVG_MINI_5, IDR_SVG_MINI_6
+    };
+    m_hToolBarImageList = NSvgUtil::CreateImageListFromSvgResources(
+        _Module.GetResourceInstance(),kMiniIds,7,iSm,iSm,NThemeUtil::IsDarkMode());
 }
 
 void CProjectPropBootPage::AddToolBarButton(int iCommand,int iBitmap)
@@ -184,6 +181,8 @@ LRESULT CProjectPropBootPage::OnInitDialog(UINT uMsg,WPARAM wParam,LPARAM lParam
 
     // Fill the list view.
     FillListView();
+
+    NThemeUtil::AttachDialogTheme(m_hWnd);
 
     return TRUE;
 }

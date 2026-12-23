@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <defs>
+    <linearGradient id="cdg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#93C5FD"/>
+      <stop offset="50%" stop-color="#DBEAFE"/>
+      <stop offset="100%" stop-color="#60A5FA"/>
+    </linearGradient>
+  </defs>
+  <circle cx="18" cy="18" r="13.5" fill="{{DISC_FILL}}" stroke="{{DISC_RIM}}" stroke-width="2.0"/>
+  <circle cx="18" cy="18" r="4.4" fill="{{DISC_INNER}}" stroke="{{DISC_RIM}}" stroke-width="1.6"/>
+  <circle cx="30" cy="30" r="14.2" fill="url(#cdg)" stroke="#2563EB" stroke-width="2.0"/>
+  <circle cx="30" cy="30" r="4.6" fill="{{DISC_INNER}}" stroke="#2563EB" stroke-width="1.6"/>
+  <path d="M 29 7.5 C 36.5 8.2 40.5 12.8 41 19" fill="none" stroke="#F59E0B" stroke-width="3.4" stroke-linecap="round"/>
+  <path d="M 36.2 15.2 L 41.2 20.2 L 45.0 14.2" fill="none" stroke="#F59E0B" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

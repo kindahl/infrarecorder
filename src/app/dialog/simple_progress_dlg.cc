@@ -17,6 +17,7 @@
  */
 
 #include "stdafx.hh"
+#include "theme_util.hh"
 #include <comutil.h>
 #include <base/string_util.hh>
 #include "string_table.hh"
@@ -269,6 +270,8 @@ LRESULT CSimpleProgressDlg::OnInitDialog(UINT uMsg,WPARAM wParam,LPARAM lParam,B
 
     // Translate the window.
     Translate();
+
+    NThemeUtil::AttachDialogTheme(m_hWnd);
 
     return TRUE;
 }

@@ -17,6 +17,7 @@
  */
 
 #include "stdafx.hh"
+#include "theme_util.hh"
 #include "disc_dlg.hh"
 
 CDiscDlg::CDiscDlg(const TCHAR *szTitle,const TCHAR *szDiscLabel,ckmmc::Device &Device) :
@@ -39,6 +40,7 @@ LRESULT CDiscDlg::OnShowWindow(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &bHand
     if (wParam == TRUE && !m_bCentered)
     {
         CenterWindow();
+        NThemeUtil::AttachDialogTheme(m_hWnd);
         m_bCentered = true;
     }
 

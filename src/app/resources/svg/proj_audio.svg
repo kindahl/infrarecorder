@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <defs>
+    <linearGradient id="dg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="{{DISC_FILL}}"/>
+      <stop offset="45%" stop-color="#C7D2FE" stop-opacity="0.75"/>
+      <stop offset="70%" stop-color="{{DISC_FILL}}"/>
+      <stop offset="100%" stop-color="#BAE6FD" stop-opacity="0.75"/>
+    </linearGradient>
+  </defs>
+  <circle cx="11" cy="12" r="8.4" fill="url(#dg)" stroke="{{DISC_RIM}}" stroke-width="1.4"/>
+  <circle cx="11" cy="12" r="2.7" fill="{{DISC_INNER}}" stroke="{{DISC_RIM}}" stroke-width="1.1"/>
+  <circle cx="11" cy="12" r="1.30" fill="{{SURFACE}}" opacity="0.6"/>
+  <path d="M 15.2 15.2 L 15.2 6.0 L 20.5 4.5 L 20.5 13.2" fill="none" stroke="#16A34A" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="13.4" cy="15.6" r="2.0" fill="#22C55E" stroke="#14532D" stroke-width="0.9"/>
+  <circle cx="18.7" cy="13.7" r="2.0" fill="#22C55E" stroke="#14532D" stroke-width="0.9"/>
+</svg>

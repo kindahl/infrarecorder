@@ -17,6 +17,7 @@
  */
 
 #include "stdafx.hh"
+#include "theme_util.hh"
 #include "device_dlg.hh"
 
 CDeviceDlg::CDeviceDlg(ckmmc::Device &Device,const TCHAR *szTitle) :
@@ -41,6 +42,7 @@ LRESULT CDeviceDlg::OnShowWindow(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &bHa
     if (wParam == TRUE && !m_bCentered)
     {
         CenterWindow();
+        NThemeUtil::AttachDialogTheme(m_hWnd);
         m_bCentered = true;
     }
 

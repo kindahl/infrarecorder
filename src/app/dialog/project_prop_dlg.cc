@@ -17,6 +17,7 @@
  */
 
 #include "stdafx.hh"
+#include "theme_util.hh"
 #include "project_prop_dlg.hh"
 #include "project_manager.hh"
 #include "string_table.hh"
@@ -98,6 +99,7 @@ LRESULT CProjectPropDlg::OnShowWindow(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL
     if (wParam == TRUE && !m_bCentered)
     {
         CenterWindow();
+        NThemeUtil::AttachDialogTheme(m_hWnd);
         m_bCentered = true;
     }
 

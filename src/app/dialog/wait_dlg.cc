@@ -17,6 +17,7 @@
  */
 
 #include "stdafx.hh"
+#include "theme_util.hh"
 #include "wait_dlg.hh"
 
 CWaitDlg::CWaitDlg()
@@ -35,6 +36,8 @@ void CWaitDlg::SetMessage(const TCHAR *szMessage)
 LRESULT CWaitDlg::OnInitDialog(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &bHandled)
 {
     CenterWindow(GetParent());
+
+    NThemeUtil::AttachDialogTheme(m_hWnd);
 
     return TRUE;
 }

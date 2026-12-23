@@ -17,6 +17,7 @@
  */
 
 #include "stdafx.hh"
+#include "theme_util.hh"
 #include "copy_image_dlg.hh"
 #include "string_table.hh"
 #include "settings.hh"
@@ -45,6 +46,7 @@ LRESULT CCopyImageDlg::OnShowWindow(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &
     if (wParam == TRUE && !m_bCentered)
     {
         CenterWindow();
+        NThemeUtil::AttachDialogTheme(m_hWnd);
         m_bCentered = true;
     }
 

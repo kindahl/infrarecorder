@@ -1,196 +1,115 @@
 /*
  * InfraRecorder - CD/DVD burning software
  * Copyright (C) 2006-2012 Christian Kindahl
- * 
+ *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
  * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- * 
+ *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU General Public License for more details.
- * 
+ *
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
 #include "stdafx.hh"
-#include <base/graph_util.hh>
 #include "resource.h"
 #include "infrarecorder.hh"
 #include "string_table.hh"
 #include "lang_util.hh"
 #include "dpi_util.hh"
+#include "svg_util.hh"
+#include "theme_util.hh"
 #include "splash_window.hh"
 
-CSplashWindow::CSplashWindow()
+CSplashWindow::CSplashWindow() : m_hTitleFont(NULL),m_hFont(NULL),m_uDpi(96)
 {
-    m_hTextBkBrush = ::CreateSolidBrush(SPLASHWINDOW_TEXTBKCOLOR);
-    m_hFont = NULL;
-    m_uDpi = 96;
-
-    // Load the function dynamically.
-    HMODULE hUser32 = GetModuleHandle(_T("USER32.DLL"));
-    m_pUpdateLayeredWindow = (tUpdateLayeredWindow)GetProcAddress(hUser32,"UpdateLayeredWindow");
 }
 
 CSplashWindow::~CSplashWindow()
 {
-    ::DeleteObject(m_hTextBkBrush);
-    if (m_hFont != NULL && m_hFont != AtlGetDefaultGuiFont())
-        ::DeleteObject(m_hFont);
+    if (m_hTitleFont != NULL && m_hTitleFont != AtlGetDefaultGuiFont()) ::DeleteObject(m_hTitleFont);
+    if (m_hFont != NULL && m_hFont != AtlGetDefaultGuiFont()) ::DeleteObject(m_hFont);
 }
 
 LRESULT CSplashWindow::OnCreate(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &bHandled)
 {
     m_uDpi = NDpiUtil::GetWindowDpi(m_hWnd);
-    m_hFont = NDpiUtil::CreateGuiFont(m_uDpi,false,false,8);
+    m_hTitleFont = NDpiUtil::CreateGuiFont(m_uDpi,true,false,16,_T("Segoe UI"));
+    m_hFont = NDpiUtil::CreateGuiFont(m_uDpi,false,false,9,_T("Segoe UI"));
 
-    // Load a 32-bit transparent bitmap for Windows 2000 and newer systems.
-    if (m_pUpdateLayeredWindow != NULL)
-        LoadBitmap();
-
-    SIZE sSplashBitmap = { 0, 0 };
-    if (m_SplashBitmap.m_hBitmap != NULL)
-        m_SplashBitmap.GetSize(sSplashBitmap);
-    SetWindowPos(HWND_TOPMOST,0,0,sSplashBitmap.cx,sSplashBitmap.cy,SWP_NOMOVE);
-
+    int iW = NDpiUtil::Scale(340,m_uDpi);
+    int iH = NDpiUtil::Scale(140,m_uDpi);
+    SetWindowPos(HWND_BOTTOM,0,0,iW,iH,SWP_NOMOVE | SWP_NOACTIVATE);
     CenterWindow(HWND_DESKTOP);
-
-    // For per-pixel alpha transparency the window needs to be layered.
-    if (m_pUpdateLayeredWindow != NULL)
-        ModifyStyleEx(0,WS_EX_LAYERED);
-
     return 0;
+}
+
+LRESULT CSplashWindow::OnEraseBkgnd(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &bHandled)
+{
+    return TRUE;
 }
 
 LRESULT CSplashWindow::OnPaint(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &bHandled)
 {
     CPaintDC dc(m_hWnd);
-
-    if (m_pUpdateLayeredWindow == NULL)
-        return 0;
-
     RECT rcClient;
     GetClientRect(&rcClient);
 
-    HDC hMemDC = CreateCompatibleDC(dc);
-    HBITMAP hOldBitmap = (HBITMAP)SelectObject(hMemDC,m_SplashBitmap);
+    int iW = rcClient.right - rcClient.left;
+    int iH = rcClient.bottom - rcClient.top;
+    if (iW <= 0 || iH <= 0)
+        return 0;
 
-    DrawText(hMemDC);
-    DrawBitmap(dc,hMemDC);
+    const NThemeUtil::Palette &pal = NThemeUtil::GetPalette();
+    bool bDark = NThemeUtil::IsDarkMode();
 
-    SelectObject(hMemDC,hOldBitmap);
+    HDC hMemDC = ::CreateCompatibleDC(dc);
+    HBITMAP hMemBmp = ::CreateCompatibleBitmap(dc,iW,iH);
+    HBITMAP hOldBmp = (HBITMAP)::SelectObject(hMemDC,hMemBmp);
 
-    ReleaseDC(dc);
-    ReleaseDC(hMemDC);
+    ::FillRect(hMemDC,&rcClient,bDark ? NThemeUtil::GetSurfaceBrush() : NThemeUtil::GetWindowBgBrush());
+    HBRUSH hAccent = ::CreateSolidBrush(pal.crAccent);
+    RECT rcBar = { 0, 0, iW, NDpiUtil::Scale(4,m_uDpi) };
+    ::FillRect(hMemDC,&rcBar,hAccent);
+    ::DeleteObject(hAccent);
+    ::FrameRect(hMemDC,&rcClient,NThemeUtil::GetBorderBrush());
 
+    int iLogo = NDpiUtil::Scale(44,m_uDpi);
+    int iLX = NDpiUtil::Scale(24,m_uDpi);
+    int iLY = NDpiUtil::Scale(26,m_uDpi);
+    NSvgUtil::DrawSvgResource(hMemDC,_Module.GetResourceInstance(),IDR_SVG_LOGO,
+                              iLX,iLY,iLogo,iLogo,bDark);
+
+    ::SetBkMode(hMemDC,TRANSPARENT);
+    HFONT hOldFont = (HFONT)::SelectObject(hMemDC,m_hTitleFont);
+    ::SetTextColor(hMemDC,pal.crText);
+    RECT rcTitle = { iLX + iLogo + NDpiUtil::Scale(12,m_uDpi), iLY, iW - iLX, iLY + iLogo };
+    ::DrawText(hMemDC,_T("InfraRecorder"),-1,&rcTitle,DT_LEFT | DT_VCENTER | DT_SINGLELINE);
+
+    ::SelectObject(hMemDC,m_hFont);
+    ::SetTextColor(hMemDC,pal.crTextMuted);
+    RECT rcInfo = { iLX, NDpiUtil::Scale(92,m_uDpi), iW - iLX, NDpiUtil::Scale(120,m_uDpi) };
+    ::DrawText(hMemDC,m_InfoText.c_str(),static_cast<int>(m_InfoText.size()),&rcInfo,
+               DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
+
+    ::SelectObject(hMemDC,hOldFont);
+    ::BitBlt(dc,0,0,iW,iH,hMemDC,0,0,SRCCOPY);
+    ::SelectObject(hMemDC,hOldBmp);
+    ::DeleteObject(hMemBmp);
+    ::DeleteDC(hMemDC);
     return 0;
-}
-
-void CSplashWindow::DrawBitmap(HDC hScreenDC,HDC hMemDC)
-{
-    SIZE sSplashBitmap;
-    m_SplashBitmap.GetSize(sSplashBitmap);
-
-    // Calculate window dimensions.
-    RECT rcWindow;
-    GetWindowRect(&rcWindow);
-
-    POINT ptWindowPos;
-    ptWindowPos.x = rcWindow.left;
-    ptWindowPos.y = rcWindow.top;
-
-    BLENDFUNCTION bfPixelFunction = { AC_SRC_OVER,0,255,AC_SRC_ALPHA };
-    POINT ptSource = { 0,0 };
-
-    m_pUpdateLayeredWindow(m_hWnd,hScreenDC,&ptWindowPos,&sSplashBitmap,hMemDC,&ptSource,0,&bfPixelFunction,ULW_ALPHA);
-}
-
-void CSplashWindow::DrawText(HDC hDC)
-{
-    HFONT hOldFont = (HFONT)SelectObject(hDC,m_hFont != NULL ? m_hFont : AtlGetDefaultGuiFont());
-
-    // Calculate the text height.
-    SIZE sTextSize;
-    GetTextExtentPoint32(hDC,m_InfoText.c_str(),
-                         static_cast<int>(m_InfoText.size()),&sTextSize);
-
-    RECT rcText = {
-        NDpiUtil::Scale(33,m_uDpi),
-        NDpiUtil::Scale(125,m_uDpi),
-        NDpiUtil::Scale(280,m_uDpi),
-        NDpiUtil::Scale(125,m_uDpi) + sTextSize.cy
-    };
-
-    // Do the actual drawing.
-    FillRect(hDC,&rcText,m_hTextBkBrush);
-
-    ::SetBkColor(hDC,SPLASHWINDOW_TEXTBKCOLOR);
-    ::SetTextColor(hDC,::GetSysColor(COLOR_WINDOWTEXT));
-
-    ::DrawText(hDC,m_InfoText.c_str(),
-               static_cast<int>(m_InfoText.size()),&rcText,
-               DT_LEFT | DT_END_ELLIPSIS | DT_SINGLELINE);
-
-    SelectObject(hDC,hOldFont);
-    
-    // Get bitmap information.
-    BITMAP bmpInfo;
-    m_SplashBitmap.GetBitmap(&bmpInfo);
-
-    // Since the regular GDI functions (with a few exceptions) clear the alpha bit
-    // when they are used we need to set it, since we don't want to draw
-    // transparent text.
-    unsigned char *pDataBits = (unsigned char *)bmpInfo.bmBits;
-    if (pDataBits == NULL)
-        return;
-
-    int iStart = bmpInfo.bmHeight - rcText.bottom;
-    int iEnd = bmpInfo.bmHeight - rcText.top;
-    int xStart = rcText.left;
-    int xEnd = rcText.right;
-    if (iStart < 0) iStart = 0;
-    if (iEnd > bmpInfo.bmHeight) iEnd = bmpInfo.bmHeight;
-    if (xStart < 0) xStart = 0;
-    if (xEnd > bmpInfo.bmWidth) xEnd = bmpInfo.bmWidth;
-
-    for (int y = iStart; y < iEnd; y++)
-    {
-        unsigned char *pPixel = pDataBits + bmpInfo.bmWidth * 4 * y;
-
-        pPixel += 4 * xStart;
-
-        for (int x = xStart; x < xEnd; x++)
-        {
-            pPixel[3] = 0xFF;
-            pPixel += 4;
-        }
-    }
 }
 
 void CSplashWindow::SetInfoText(const TCHAR *szInfoText)
 {
     m_InfoText = szInfoText;
-
-    // Force redraw.
-    InvalidateRect(NULL);
-
-    // Process the message queue.
+    InvalidateRect(NULL,FALSE);
     ProcessMessages();
-}
-
-void CSplashWindow::LoadBitmap()
-{
-    // Load the scaled premultiplied 32-bit bitmap.
-    HBITMAP hBitmap = NDpiUtil::CreateScaledDIBFromResource(
-        _Module.GetModuleInstance(),IDB_SPLASHBITMAP,1,
-        NDpiUtil::Scale(320,m_uDpi),NDpiUtil::Scale(222,m_uDpi),
-        false,0,true);
-    if (hBitmap != NULL)
-        m_SplashBitmap.Attach(hBitmap);
 }
 
 void CSplashWindow::event_status(ckmmc::DeviceManager::ScanCallback::Status Status)

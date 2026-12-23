@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <path d="M 5.5 5.5 L 18.5 5.5 L 21 12.5 L 3 12.5 Z" fill="{{DISC_FILL}}" stroke="{{INK}}" stroke-width="1.4" stroke-linejoin="round"/>
+  <rect x="2.8" y="12.5" width="18.4" height="6.8" rx="1.6" fill="{{SURFACE}}" stroke="{{INK}}" stroke-width="1.5"/>
+  <rect x="5.8" y="15.0" width="9.5" height="1.8" rx="0.8" fill="{{SUBTLE}}"/>
+  <circle cx="17.8" cy="15.9" r="1.2" fill="#22C55E"/>
+</svg>

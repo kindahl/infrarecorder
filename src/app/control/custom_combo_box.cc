@@ -18,6 +18,7 @@
 
 #include "stdafx.hh"
 #include "dpi_util.hh"
+#include "theme_util.hh"
 #include "custom_combo_box.hh"
 
 /*
@@ -60,8 +61,19 @@ void CCustomComboBox::DrawItem(LPDRAWITEMSTRUCT lpDrawItemStruct)
         iBackgroundColor = COLOR_WINDOW;
 
     // Draw the background.
-    HBRUSH hBackground = ::GetSysColorBrush(iBackgroundColor);
-    dc.FillRect(&rcItem,hBackground);
+    bool bDark = NThemeUtil::IsDarkMode();
+    const NThemeUtil::Palette &pal = NThemeUtil::GetPalette();
+    if (bDark)
+    {
+        HBRUSH hBg = ::CreateSolidBrush(bDisabled ? pal.crSurface : (bSelected ? pal.crHover : pal.crSurfaceAlt));
+        dc.FillRect(&rcItem,hBg);
+        ::DeleteObject(hBg);
+    }
+    else
+    {
+        HBRUSH hBackground = ::GetSysColorBrush(iBackgroundColor);
+        dc.FillRect(&rcItem,hBackground);
+    }
 
     // Draw icon.
     UINT uDpi = NDpiUtil::GetWindowDpi(m_hWnd);
@@ -92,7 +104,7 @@ void CCustomComboBox::DrawItem(LPDRAWITEMSTRUCT lpDrawItemStruct)
         iTextColor = COLOR_WINDOWTEXT;
 
     dc.SetBkMode(TRANSPARENT);
-    dc.SetTextColor(::GetSysColor(iTextColor));
+    dc.SetTextColor(bDark ? (bDisabled ? pal.crTextMuted : pal.crText) : ::GetSysColor(iTextColor));
 
     TCHAR szText[128];
     if (GetLBTextLen(lpDrawItemStruct->itemID) >= (sizeof(szText) / sizeof(TCHAR) - 1))

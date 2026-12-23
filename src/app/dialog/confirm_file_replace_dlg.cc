@@ -17,6 +17,7 @@
  */
 
 #include "stdafx.hh"
+#include "theme_util.hh"
 #include <ckcore/convert.hh>
 #include "confirm_file_replace_dlg.hh"
 #include "settings.hh"
@@ -232,6 +233,8 @@ LRESULT CConfirmFileReplaceDlg::OnInitDialog(UINT uMsg,WPARAM wParam,LPARAM lPar
     }
 
     delete [] szDatePattern;
+
+    NThemeUtil::AttachDialogTheme(m_hWnd);
 
     return TRUE;
 }

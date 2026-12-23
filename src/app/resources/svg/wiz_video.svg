@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <defs>
+    <linearGradient id="dg48" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="{{DISC_FILL}}"/>
+      <stop offset="30%" stop-color="#C7D2FE"/>
+      <stop offset="55%" stop-color="{{DISC_FILL}}"/>
+      <stop offset="80%" stop-color="#BAE6FD"/>
+      <stop offset="100%" stop-color="{{DISC_FILL}}"/>
+    </linearGradient>
+  </defs>
+  <circle cx="22" cy="22" r="17.5" fill="url(#dg48)" stroke="{{DISC_RIM}}" stroke-width="2.0"/>
+  <path d="M 9.4,18.9 L 16.8,20.6 A 5.5,5.5 0 0 1 20.9,16.8 L 19.4,9.4 Z" fill="#FFFFFF" opacity="0.45"/>
+  <path d="M 34.6,25.1 L 27.2,23.4 A 5.5,5.5 0 0 1 23.1,27.2 L 24.6,34.6 Z" fill="#FFFFFF" opacity="0.35"/>
+  <circle cx="22" cy="22" r="7.0" fill="{{SURFACE}}" opacity="0.55" stroke="{{DISC_RIM}}" stroke-width="1.0"/>
+  <circle cx="22" cy="22" r="5.5" fill="{{DISC_INNER}}" stroke="{{DISC_RIM}}" stroke-width="1.6"/>
+  <rect x="19" y="25" width="25" height="17" rx="3" fill="#334155" stroke="#0F172A" stroke-width="1.8"/>
+  <rect x="21.5" y="27.5" width="3" height="2.6" rx="0.5" fill="#CBD5E1"/>
+  <rect x="21.5" y="32.2" width="3" height="2.6" rx="0.5" fill="#CBD5E1"/>
+  <rect x="21.5" y="36.9" width="3" height="2.6" rx="0.5" fill="#CBD5E1"/>
+  <rect x="38.5" y="27.5" width="3" height="2.6" rx="0.5" fill="#CBD5E1"/>
+  <rect x="38.5" y="32.2" width="3" height="2.6" rx="0.5" fill="#CBD5E1"/>
+  <rect x="38.5" y="36.9" width="3" height="2.6" rx="0.5" fill="#CBD5E1"/>
+  <polygon points="28.5,29.5 36.2,33.5 28.5,37.5" fill="#38BDF8" stroke="#FFFFFF" stroke-width="1.0" stroke-linejoin="round"/>
+</svg>

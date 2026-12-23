@@ -20,6 +20,8 @@
 #include "visual_styles.hh"
 #include "resource.h"
 #include "dpi_util.hh"
+#include "svg_util.hh"
+#include "theme_util.hh"
 #include "main_view.hh"
 
 CMainView::CMainView() : _baseClass(false),m_uiBorderSize(MAINVIEW_THEMEDBORDER_SIZE),
@@ -70,9 +72,12 @@ void CMainView::RebuildImageLists(UINT uDpi)
         m_hCloseImageList = NULL;
     }
 
-    m_hCloseImageList = NDpiUtil::CreateScaledImageList(
-        _Module.GetResourceInstance(),IDB_PANECLOSEBITMAP,4,
-        iIconSize,iIconSize,true,RGB(255,0,255));
+    static const UINT kCloseIds[4] = {
+        IDR_SVG_CLOSE_0, IDR_SVG_CLOSE_1, IDR_SVG_CLOSE_2, IDR_SVG_CLOSE_3
+    };
+    m_hCloseImageList = NSvgUtil::CreateImageListFromSvgResources(
+        _Module.GetResourceInstance(),kCloseIds,4,
+        iIconSize,iIconSize,NThemeUtil::IsDarkMode());
 }
 
 void CMainView::UpdateDpi(UINT uDpi)
@@ -144,7 +149,7 @@ LRESULT CMainView::OnNCPaint(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &bHandle
             rcClient.top + m_uiBorderSize + (m_bHintBar ? iHintBarSize : 0),
             rcClient.right - m_uiBorderSize,
             rcClient.bottom);
-        FillRect(hDC,&rcClient,GetSysColorBrush(COLOR_BTNFACE));
+        FillRect(hDC,&rcClient,NThemeUtil::IsDarkMode() ? NThemeUtil::GetSurfaceBrush() : GetSysColorBrush(COLOR_BTNFACE));
 
         if (m_bHintBar)
         {
@@ -296,26 +301,32 @@ LRESULT CMainView::OnNCHitTest(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &bHand
 
 void CMainView::DrawHintBar(HDC hDC,RECT &rcHintBar)
 {
+    const NThemeUtil::Palette &pal = NThemeUtil::GetPalette();
+    bool bDark = NThemeUtil::IsDarkMode();
+
     // Draw the background.
-    FillRect(hDC,&rcHintBar,GetSysColorBrush(COLOR_INFOBK));
+    if (bDark)
+        FillRect(hDC,&rcHintBar,NThemeUtil::GetSurfaceAltBrush());
+    else
+        FillRect(hDC,&rcHintBar,GetSysColorBrush(COLOR_INFOBK));
 
     // Draw background highlight.
     RECT rcHighlight = rcHintBar;
     rcHighlight.bottom = rcHighlight.top + 1;
-    FillRect(hDC,&rcHighlight,GetSysColorBrush(COLOR_WINDOW));
+    FillRect(hDC,&rcHighlight,bDark ? NThemeUtil::GetBorderBrush() : GetSysColorBrush(COLOR_WINDOW));
 
     rcHighlight.bottom = rcHintBar.bottom;
     rcHighlight.right = rcHighlight.left + 1;
-    FillRect(hDC,&rcHighlight,GetSysColorBrush(COLOR_WINDOW));
+    FillRect(hDC,&rcHighlight,bDark ? NThemeUtil::GetBorderBrush() : GetSysColorBrush(COLOR_WINDOW));
 
     // Draw background shadow.
     RECT rcShadow = rcHintBar;
     rcShadow.top = rcShadow.bottom - 1;
-    FillRect(hDC,&rcShadow,GetSysColorBrush(COLOR_3DLIGHT));
+    FillRect(hDC,&rcShadow,bDark ? NThemeUtil::GetBorderBrush() : GetSysColorBrush(COLOR_3DLIGHT));
 
     rcShadow.top = rcHintBar.top;
     rcShadow.left = rcShadow.right - 1;
-    FillRect(hDC,&rcShadow,GetSysColorBrush(COLOR_3DLIGHT));
+    FillRect(hDC,&rcShadow,bDark ? NThemeUtil::GetBorderBrush() : GetSysColorBrush(COLOR_3DLIGHT));
 
     int iHintBarSize = NDpiUtil::Scale(MAINVIEW_HINTBAR_SIZE,m_uDpi);
     int iIconSize = NDpiUtil::Scale(16,m_uDpi);
@@ -337,8 +348,8 @@ void CMainView::DrawHintBar(HDC hDC,RECT &rcHintBar)
     rcText.top = rcHintBar.top;
     rcText.bottom = rcHintBar.bottom;
 
-    SetBkColor(hDC,GetSysColor(COLOR_INFOBK));
-    SetTextColor(hDC,GetSysColor(COLOR_INFOTEXT));
+    SetBkColor(hDC,bDark ? pal.crSurfaceAlt : GetSysColor(COLOR_INFOBK));
+    SetTextColor(hDC,bDark ? pal.crText : GetSysColor(COLOR_INFOTEXT));
 
     HFONT hOldFont = (HFONT)SelectObject(hDC,m_hHintFont != NULL ? m_hHintFont : AtlGetDefaultGuiFont());
 

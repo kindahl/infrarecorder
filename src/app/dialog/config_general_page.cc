@@ -22,6 +22,8 @@
 #include "lang_util.hh"
 #include "registry.hh"
 #include "file_dialog_util.hh"
+#include "theme_util.hh"
+#include "main_frm.hh"
 #include "config_general_page.hh"
 
 CConfigGeneralPage::CConfigGeneralPage()
@@ -304,6 +306,15 @@ bool CConfigGeneralPage::OnApply()
     GetDlgItemText(IDC_TEMPFOLDEREDIT,g_GlobalSettings.m_szTempPath,MAX_PATH - 1);
     IncludeTrailingBackslash(g_GlobalSettings.m_szTempPath);
 
+    int iThemeSel = (int)::SendDlgItemMessage(m_hWnd,IDC_THEMECOMBO,CB_GETCURSEL,0,0);
+    if (iThemeSel >= THEME_LIGHT && iThemeSel <= THEME_SYSTEM)
+    {
+        g_GlobalSettings.m_iThemeMode = iThemeSel;
+        NThemeUtil::SetThemeMode(g_GlobalSettings.m_iThemeMode);
+        if (g_pMainFrame != NULL && g_pMainFrame->IsWindow())
+            g_pMainFrame->ApplyTheme();
+    }
+
     // Register the project file extension.
     if (IsDlgButtonChecked(IDC_ASSOCIATECHECK) == TRUE)
     {
@@ -370,8 +381,19 @@ LRESULT CConfigGeneralPage::OnInitDialog(UINT uMsg,WPARAM wParam,LPARAM lParam,B
     ::SendMessage(GetDlgItem(IDC_TEMPFOLDEREDIT),EM_SETLIMITTEXT,MAX_PATH - 1,0);
     SetDlgItemText(IDC_TEMPFOLDEREDIT,g_GlobalSettings.m_szTempPath);
 
+    HWND hThemeCombo = GetDlgItem(IDC_THEMECOMBO);
+    if (hThemeCombo != NULL)
+    {
+        ::SendMessage(hThemeCombo,CB_RESETCONTENT,0,0);
+        ::SendMessage(hThemeCombo,CB_ADDSTRING,0,(LPARAM)_T("Light"));
+        ::SendMessage(hThemeCombo,CB_ADDSTRING,0,(LPARAM)_T("Dark"));
+        ::SendMessage(hThemeCombo,CB_ADDSTRING,0,(LPARAM)_T("System (Follow Windows)"));
+        ::SendMessage(hThemeCombo,CB_SETCURSEL,(WPARAM)g_GlobalSettings.m_iThemeMode,0);
+    }
+
     // Translate the window.
     Translate();
+    NThemeUtil::AttachDialogTheme(m_hWnd);
 
     return TRUE;
 }

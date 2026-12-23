@@ -17,6 +17,7 @@
  */
 
 #include "stdafx.hh"
+#include "theme_util.hh"
 #include <comutil.h>
 #include <base/string_util.hh>
 #include "string_table.hh"
@@ -491,6 +492,8 @@ LRESULT CProgressDlg::OnInitDialog(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &b
         m_szHostTitle = new TCHAR[iSize];
         GetParentWindow(this).GetWindowText(m_szHostTitle,iSize);
     }
+
+    NThemeUtil::AttachDialogTheme(m_hWnd);
 
     return TRUE;
 }

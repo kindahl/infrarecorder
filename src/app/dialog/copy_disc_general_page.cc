@@ -18,6 +18,8 @@
 
 #include "stdafx.hh"
 #include "dpi_util.hh"
+#include "svg_util.hh"
+#include "theme_util.hh"
 #include <ckmmc/util.hh>
 #include "infrarecorder.hh"
 #include "string_table.hh"
@@ -293,7 +295,7 @@ bool CCopyDiscGeneralPage::InitRecorderMedia()
 void CCopyDiscGeneralPage::InitRefreshButton()
 {
     int iSm = NDpiUtil::Scale(16,m_hWnd);
-    m_hRefreshIcon = NDpiUtil::LoadScaledIcon(_Module.GetResourceInstance(),MAKEINTRESOURCE(IDI_REFRESHICON),iSm);
+    m_hRefreshIcon = NSvgUtil::CreateIconFromSvgResource(_Module.GetResourceInstance(),IDR_SVG_REFRESH,iSm,NThemeUtil::IsDarkMode());
 
     // In Windows XP there is a bug causing the button to loose it's themed style if
     // assigned an icon. The solution to this is to assign an image list instead.
@@ -510,6 +512,8 @@ LRESULT CCopyDiscGeneralPage::OnInitDialog(UINT uMsg,WPARAM wParam,LPARAM lParam
 
     // Translate the window.
     Translate();
+
+    NThemeUtil::AttachDialogTheme(m_hWnd);
 
     return TRUE;
 }

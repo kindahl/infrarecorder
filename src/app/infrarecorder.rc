@@ -325,7 +325,7 @@ BEGIN
     LTEXT           "Double-click on a track to edit its settings.",IDC_INFOSTATIC,7,139,211,8
 END
 
-IDD_PROPPAGE_CONFIGGENERAL DIALOGEX 0, 0, 247, 188
+IDD_PROPPAGE_CONFIGGENERAL DIALOGEX 0, 0, 247, 194
 STYLE DS_SETFONT | DS_FIXEDSYS | WS_CHILD | WS_DISABLED | WS_CAPTION
 CAPTION "General"
 FONT 8, "MS Shell Dlg", 0, 0, 0x0
@@ -348,9 +348,11 @@ BEGIN
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,7,45,233,10
     CONTROL         "Display welcome screen at startup",IDC_WIZARDCHECK,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,7,19,233,10
+    LTEXT           "Theme:",IDC_THEMESTATIC,7,176,45,10
+    COMBOBOX        IDC_THEMECOMBO,56,174,120,80,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
 END
 
-IDD_PROPPAGE_CONFIGADVANCED DIALOGEX 0, 0, 247, 188
+IDD_PROPPAGE_CONFIGADVANCED DIALOGEX 0, 0, 247, 194
 STYLE DS_SETFONT | DS_FIXEDSYS | WS_CHILD | WS_DISABLED | WS_CAPTION
 CAPTION "Advanced"
 FONT 8, "MS Shell Dlg", 0, 0, 0x0
@@ -365,7 +367,7 @@ BEGIN
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,7,19,233,10
 END
 
-IDD_PROPPAGE_CONFIGLANGUAGE DIALOGEX 0, 0, 247, 188
+IDD_PROPPAGE_CONFIGLANGUAGE DIALOGEX 0, 0, 247, 194
 STYLE DS_SETFONT | DS_FIXEDSYS | WS_CHILD | WS_DISABLED | WS_CAPTION
 CAPTION "Language"
 FONT 8, "MS Shell Dlg", 0, 0, 0x0
@@ -375,7 +377,7 @@ BEGIN
     LTEXT           "Please note that InfraRecorder needs to be restarted for new language settings to take affect.",IDC_LANGUAGEINFOSTATIC,7,39,233,24
 END
 
-IDD_PROPPAGE_CONFIGSHELLEXT DIALOGEX 0, 0, 247, 188
+IDD_PROPPAGE_CONFIGSHELLEXT DIALOGEX 0, 0, 247, 194
 STYLE DS_SETFONT | DS_FIXEDSYS | WS_CHILD | WS_DISABLED | WS_CAPTION
 CAPTION "Shell Extension"
 FONT 8, "MS Shell Dlg", 0, 0, 0x0
@@ -1328,6 +1330,56 @@ IDB_MAINLARGEBITMAP     BITMAP                  "Resources\\toolbar-main_large.b
 IDB_MAINLARGEBITMAP_    BITMAP                  "Resources\\toolbar-main_large_.bmp"
 IDB_PANECLOSEBITMAP     BITMAP                  "Resources\\button-close.bmp"
 IDB_ABOUTBITMAP         BITMAP                  "Resources\\background-about.bmp"
+
+/////////////////////////////////////////////////////////////////////////////
+// SVG vector icons
+
+IDR_SVG_MAIN_0          SVG                     "resources\\svg\\main_00_open.svg"
+IDR_SVG_MAIN_1          SVG                     "resources\\svg\\main_01_save.svg"
+IDR_SVG_MAIN_2          SVG                     "resources\\svg\\main_02_save_as.svg"
+IDR_SVG_MAIN_3          SVG                     "resources\\svg\\main_03_props.svg"
+IDR_SVG_MAIN_4          SVG                     "resources\\svg\\main_04_exit.svg"
+IDR_SVG_MAIN_5          SVG                     "resources\\svg\\main_05_newfolder.svg"
+IDR_SVG_MAIN_6          SVG                     "resources\\svg\\main_06_rename.svg"
+IDR_SVG_MAIN_7          SVG                     "resources\\svg\\main_07_remove.svg"
+IDR_SVG_MAIN_8          SVG                     "resources\\svg\\main_08_burn.svg"
+IDR_SVG_MAIN_9          SVG                     "resources\\svg\\main_09_burnimage.svg"
+IDR_SVG_MAIN_10         SVG                     "resources\\svg\\main_10_copydisc.svg"
+IDR_SVG_MAIN_11         SVG                     "resources\\svg\\main_11_tracks.svg"
+IDR_SVG_MAIN_12         SVG                     "resources\\svg\\main_12_erase.svg"
+IDR_SVG_MAIN_13         SVG                     "resources\\svg\\main_13_fixate.svg"
+IDR_SVG_MAIN_14         SVG                     "resources\\svg\\main_14_log.svg"
+IDR_SVG_MAIN_15         SVG                     "resources\\svg\\main_15_config.svg"
+IDR_SVG_MAIN_16         SVG                     "resources\\svg\\main_16_devices.svg"
+IDR_SVG_MAIN_17         SVG                     "resources\\svg\\main_17_help.svg"
+IDR_SVG_MAIN_18         SVG                     "resources\\svg\\main_18_about.svg"
+IDR_SVG_MINI_0          SVG                     "resources\\svg\\mini_00_up.svg"
+IDR_SVG_MINI_1          SVG                     "resources\\svg\\mini_01_add.svg"
+IDR_SVG_MINI_2          SVG                     "resources\\svg\\mini_02_add_all.svg"
+IDR_SVG_MINI_3          SVG                     "resources\\svg\\mini_03_remove.svg"
+IDR_SVG_MINI_4          SVG                     "resources\\svg\\mini_04_newfolder.svg"
+IDR_SVG_MINI_5          SVG                     "resources\\svg\\mini_05_rename.svg"
+IDR_SVG_MINI_6          SVG                     "resources\\svg\\mini_06_edit.svg"
+IDR_SVG_TRACK_0         SVG                     "resources\\svg\\track_00_read.svg"
+IDR_SVG_TRACK_1         SVG                     "resources\\svg\\track_01_verify.svg"
+IDR_SVG_TRACK_2         SVG                     "resources\\svg\\track_02_erase.svg"
+IDR_SVG_CLOSE_0         SVG                     "resources\\svg\\close_0_normal.svg"
+IDR_SVG_CLOSE_1         SVG                     "resources\\svg\\close_1_hover.svg"
+IDR_SVG_CLOSE_2         SVG                     "resources\\svg\\close_2_down.svg"
+IDR_SVG_CLOSE_3         SVG                     "resources\\svg\\close_3_disabled.svg"
+IDR_SVG_REFRESH         SVG                     "resources\\svg\\refresh.svg"
+IDR_SVG_PROJ_DATA       SVG                     "resources\\svg\\proj_data.svg"
+IDR_SVG_PROJ_AUDIO      SVG                     "resources\\svg\\proj_audio.svg"
+IDR_SVG_PROJ_MIXED      SVG                     "resources\\svg\\proj_mixed.svg"
+IDR_SVG_PROJ_VIDEO      SVG                     "resources\\svg\\proj_video.svg"
+IDR_SVG_WIZ_DATA        SVG                     "resources\\svg\\wiz_data.svg"
+IDR_SVG_WIZ_AUDIO       SVG                     "resources\\svg\\wiz_audio.svg"
+IDR_SVG_WIZ_VIDEO       SVG                     "resources\\svg\\wiz_video.svg"
+IDR_SVG_WIZ_WRITE       SVG                     "resources\\svg\\wiz_write.svg"
+IDR_SVG_WIZ_COPY        SVG                     "resources\\svg\\wiz_copy.svg"
+IDR_SVG_WIZ_READ        SVG                     "resources\\svg\\wiz_read.svg"
+IDR_SVG_LOGO            SVG                     "resources\\svg\\logo.svg"
+
 #endif    // Swedish (Sweden) resources
 /////////////////////////////////////////////////////////////////////////////
 

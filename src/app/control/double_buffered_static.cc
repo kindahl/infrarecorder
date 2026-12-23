@@ -18,6 +18,7 @@
 
 #include "stdafx.hh"
 #include "dpi_util.hh"
+#include "theme_util.hh"
 #include "double_buffered_static.hh"
 
 CDoubleBufferedStatic::CDoubleBufferedStatic()
@@ -48,14 +49,17 @@ LRESULT CDoubleBufferedStatic::OnPaint(UINT uMsg,WPARAM wParam,LPARAM lParam,BOO
     HBITMAP hMemBitmap = CreateCompatibleBitmap(dc,rcClient.right,rcClient.bottom);
     HBITMAP hOldBitmap = (HBITMAP)SelectObject(hMemDC,hMemBitmap);
  
+    bool bDark = NThemeUtil::IsDarkMode();
+    const NThemeUtil::Palette &pal = NThemeUtil::GetPalette();
+
     // Draw the background.
-    FillRect(hMemDC,&rcClient,GetSysColorBrush(COLOR_BTNFACE));
+    FillRect(hMemDC,&rcClient,bDark ? NThemeUtil::GetSurfaceBrush() : GetSysColorBrush(COLOR_BTNFACE));
 
     // Draw the text.
     HFONT hOldFont = (HFONT)SelectObject(hMemDC,NDpiUtil::GetControlFontOrGui(m_hWnd));
 
-    ::SetTextColor(hMemDC,GetSysColor(COLOR_BTNTEXT));
-    ::SetBkColor(hMemDC,GetSysColor(COLOR_BTNFACE));
+    ::SetTextColor(hMemDC,bDark ? pal.crText : GetSysColor(COLOR_BTNTEXT));
+    ::SetBkColor(hMemDC,bDark ? pal.crSurface : GetSysColor(COLOR_BTNFACE));
 
     DrawText(hMemDC,m_Text.c_str(),(int)m_Text.length(),&rcClient,
         DT_LEFT | DT_END_ELLIPSIS | DT_SINGLELINE);

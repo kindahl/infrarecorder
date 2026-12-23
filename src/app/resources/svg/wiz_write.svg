@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <defs>
+    <linearGradient id="dg48" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="{{DISC_FILL}}"/>
+      <stop offset="30%" stop-color="#C7D2FE"/>
+      <stop offset="55%" stop-color="{{DISC_FILL}}"/>
+      <stop offset="80%" stop-color="#BAE6FD"/>
+      <stop offset="100%" stop-color="{{DISC_FILL}}"/>
+    </linearGradient>
+  </defs>
+  <circle cx="22" cy="22" r="17.5" fill="url(#dg48)" stroke="{{DISC_RIM}}" stroke-width="2.0"/>
+  <path d="M 9.4,18.9 L 16.8,20.6 A 5.5,5.5 0 0 1 20.9,16.8 L 19.4,9.4 Z" fill="#FFFFFF" opacity="0.45"/>
+  <path d="M 34.6,25.1 L 27.2,23.4 A 5.5,5.5 0 0 1 23.1,27.2 L 24.6,34.6 Z" fill="#FFFFFF" opacity="0.35"/>
+  <circle cx="22" cy="22" r="7.0" fill="{{SURFACE}}" opacity="0.55" stroke="{{DISC_RIM}}" stroke-width="1.0"/>
+  <circle cx="22" cy="22" r="5.5" fill="{{DISC_INNER}}" stroke="{{DISC_RIM}}" stroke-width="1.6"/>
+  <rect x="22" y="25.5" width="22" height="16.5" rx="2.5" fill="#F59E0B" stroke="#92400E" stroke-width="1.8"/>
+  <path d="M 22 30.8 L 44 30.8" stroke="#FEF3C7" stroke-width="2.0"/>
+  <path d="M 28.5 35.8 L 37.5 35.8" stroke="#78350F" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M 35 7 C 40 8 42.5 13 40.5 19" fill="none" stroke="#F97316" stroke-width="3.6" stroke-linecap="round"/>
+  <path d="M 35.5 15.5 L 40.5 20.5 L 44.8 14.5" fill="none" stroke="#F97316" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

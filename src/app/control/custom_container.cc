@@ -20,6 +20,7 @@
 #include "custom_container.hh"
 #include "settings.hh"
 #include "ctrl_messages.hh"
+#include "theme_util.hh"
 #include "main_frm.hh"
 
 CCustomContainer::CCustomContainer()
@@ -125,8 +126,23 @@ LRESULT CCustomContainer::OnCreate(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &b
     RECT rcToolBar = { 0,0,100,100 };
     m_ToolBar.Create(m_hWnd,rcToolBar,NULL,ATL_SIMPLE_TOOLBAR_PANE_STYLE,NULL);
     m_ToolBar.SetButtonStructSize();
+    NThemeUtil::AttachDarkToolbar(m_ToolBar);
 
     return 0;
+}
+
+LRESULT CCustomContainer::OnEraseBkgnd(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &bHandled)
+{
+    if (!NThemeUtil::IsDarkMode())
+    {
+        bHandled = FALSE;
+        return 0;
+    }
+    HDC hDC = (HDC)wParam;
+    RECT rc;
+    GetClientRect(&rc);
+    ::FillRect(hDC,&rc,NThemeUtil::GetSurfaceBrush());
+    return TRUE;
 }
 
 LRESULT CCustomContainer::OnSize(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &bHandled)
@@ -164,6 +180,37 @@ LRESULT CCustomContainer::OnGetIShellBrowser(UINT uMsg,WPARAM wParam,LPARAM lPar
 
 LRESULT CCustomContainer::OnCustomDraw(int idCtrl,LPNMHDR pnmh,BOOL &bHandled)
 {
+    if (NThemeUtil::IsDarkMode() && pnmh->hwndFrom == m_ToolBar.m_hWnd)
+    {
+        LPNMTBCUSTOMDRAW pCD = (LPNMTBCUSTOMDRAW)pnmh;
+        const NThemeUtil::Palette &pal = NThemeUtil::GetPalette();
+        if (pCD->nmcd.dwDrawStage == CDDS_PREPAINT)
+        {
+            RECT rc;
+            m_ToolBar.GetClientRect(&rc);
+            ::FillRect(pCD->nmcd.hdc,&rc,NThemeUtil::GetSurfaceBrush());
+            bHandled = TRUE;
+            return CDRF_NOTIFYITEMDRAW;
+        }
+        if (pCD->nmcd.dwDrawStage == CDDS_ITEMPREPAINT)
+        {
+            bool bHot = (pCD->nmcd.uItemState & CDIS_HOT) != 0;
+            bool bSel = (pCD->nmcd.uItemState & (CDIS_SELECTED | CDIS_CHECKED)) != 0;
+            if (bSel || bHot)
+            {
+                HBRUSH hBr = ::CreateSolidBrush(bSel ? pal.crPressed : pal.crHover);
+                ::FillRect(pCD->nmcd.hdc,&pCD->nmcd.rc,hBr);
+                ::DeleteObject(hBr);
+            }
+            else
+            {
+                ::FillRect(pCD->nmcd.hdc,&pCD->nmcd.rc,NThemeUtil::GetSurfaceBrush());
+            }
+            bHandled = TRUE;
+            return TBCDRF_NOBACKGROUND | TBCDRF_NOEDGES | TBCDRF_NOOFFSET;
+        }
+    }
+
     if (m_hWndCustomDraw != NULL && idCtrl == m_iControlID)
         return ::SendMessage(m_hWndCustomDraw,WM_CONTROLCUSTOMDRAW,0,(LPARAM)pnmh);
         

@@ -216,34 +216,22 @@ void CMainFrame::InitializeMainSmallImageList(UINT uDpi)
         m_hMainLargeImageList = NULL;
     }
 
+    static const UINT kMainSvgIds[19] = {
+        IDR_SVG_MAIN_0,  IDR_SVG_MAIN_1,  IDR_SVG_MAIN_2,  IDR_SVG_MAIN_3,
+        IDR_SVG_MAIN_4,  IDR_SVG_MAIN_5,  IDR_SVG_MAIN_6,  IDR_SVG_MAIN_7,
+        IDR_SVG_MAIN_8,  IDR_SVG_MAIN_9,  IDR_SVG_MAIN_10, IDR_SVG_MAIN_11,
+        IDR_SVG_MAIN_12, IDR_SVG_MAIN_13, IDR_SVG_MAIN_14, IDR_SVG_MAIN_15,
+        IDR_SVG_MAIN_16, IDR_SVG_MAIN_17, IDR_SVG_MAIN_18
+    };
+
     int iSm = NDpiUtil::Scale(16,uDpi);
     int iLg = NDpiUtil::Scale(32,uDpi);
+    bool bDark = NThemeUtil::IsDarkMode();
 
-    // Get color depth (minimum requirement is 32-bits for alpha blended images).
-    HDC hDC = ::GetDC(HWND_DESKTOP);
-    int iBitsPixel = hDC != NULL ? GetDeviceCaps(hDC,BITSPIXEL) : 32;
-    if (hDC != NULL)
-        ::ReleaseDC(HWND_DESKTOP,hDC);
-
-    bool bUseAlpha = (g_WinVer.m_ulMajorCCVersion >= 6 && iBitsPixel >= 32);
-
-    if (bUseAlpha)
-    {
-        // When scaling above 100%, downsample from the 32x32 strip for sharp small icons.
-        UINT uSmallResId = (uDpi > 96) ? IDB_MAINLARGEBITMAP : IDB_MAINSMALLBITMAP;
-        m_hMainSmallImageList = NDpiUtil::CreateScaledImageList(
-            _Module.GetResourceInstance(),uSmallResId,19,iSm,iSm,false);
-        m_hMainLargeImageList = NDpiUtil::CreateScaledImageList(
-            _Module.GetResourceInstance(),IDB_MAINLARGEBITMAP,19,iLg,iLg,false);
-    }
-    else
-    {
-        UINT uSmallResId = (uDpi > 96) ? IDB_MAINLARGEBITMAP_ : IDB_MAINSMALLBITMAP_;
-        m_hMainSmallImageList = NDpiUtil::CreateScaledImageList(
-            _Module.GetResourceInstance(),uSmallResId,19,iSm,iSm,true,RGB(255,0,255));
-        m_hMainLargeImageList = NDpiUtil::CreateScaledImageList(
-            _Module.GetResourceInstance(),IDB_MAINLARGEBITMAP_,19,iLg,iLg,true,RGB(255,0,255));
-    }
+    m_hMainSmallImageList = NSvgUtil::CreateImageListFromSvgResources(
+        _Module.GetResourceInstance(),kMainSvgIds,19,iSm,iSm,bDark);
+    m_hMainLargeImageList = NSvgUtil::CreateImageListFromSvgResources(
+        _Module.GetResourceInstance(),kMainSvgIds,19,iLg,iLg,bDark);
 }
 
 void CMainFrame::InitializeMiniToolBarImageList(UINT uDpi)
@@ -254,24 +242,14 @@ void CMainFrame::InitializeMiniToolBarImageList(UINT uDpi)
         m_hMiniToolBarImageList = NULL;
     }
 
+    static const UINT kMiniSvgIds[7] = {
+        IDR_SVG_MINI_0, IDR_SVG_MINI_1, IDR_SVG_MINI_2, IDR_SVG_MINI_3,
+        IDR_SVG_MINI_4, IDR_SVG_MINI_5, IDR_SVG_MINI_6
+    };
+
     int iSm = NDpiUtil::Scale(16,uDpi);
-
-    // Get color depth (minimum requirement is 32-bits for alpha blended images).
-    HDC hDC = ::GetDC(HWND_DESKTOP);
-    int iBitsPixel = hDC != NULL ? GetDeviceCaps(hDC,BITSPIXEL) : 32;
-    if (hDC != NULL)
-        ::ReleaseDC(HWND_DESKTOP,hDC);
-
-    if (g_WinVer.m_ulMajorCCVersion >= 6 && iBitsPixel >= 32)
-    {
-        m_hMiniToolBarImageList = NDpiUtil::CreateScaledImageList(
-            _Module.GetResourceInstance(),IDB_MINITOOLBARBITMAP,7,iSm,iSm,false);
-    }
-    else
-    {
-        m_hMiniToolBarImageList = NDpiUtil::CreateScaledImageList(
-            _Module.GetResourceInstance(),IDB_MINITOOLBARBITMAP_,7,iSm,iSm,true,RGB(255,0,255));
-    }
+    m_hMiniToolBarImageList = NSvgUtil::CreateImageListFromSvgResources(
+        _Module.GetResourceInstance(),kMiniSvgIds,7,iSm,iSm,NThemeUtil::IsDarkMode());
 }
 
 void CMainFrame::ApplyCmdBarDpi(UINT uDpi)
@@ -336,9 +314,10 @@ void CMainFrame::ApplyWindowIcons(UINT uDpi)
 {
     int iBig = NDpiUtil::GetSystemMetricsDpi(SM_CXICON,uDpi);
     int iSmall = NDpiUtil::GetSystemMetricsDpi(SM_CXSMICON,uDpi);
+    bool bDark = NThemeUtil::IsDarkMode();
 
-    HICON hNewBig = NDpiUtil::LoadScaledIcon(_Module.GetResourceInstance(),MAKEINTRESOURCE(IDR_MAINFRAME),iBig);
-    HICON hNewSmall = NDpiUtil::LoadScaledIcon(_Module.GetResourceInstance(),MAKEINTRESOURCE(IDR_MAINFRAME),iSmall);
+    HICON hNewBig = NSvgUtil::CreateIconFromSvgResource(_Module.GetResourceInstance(),IDR_SVG_LOGO,iBig,bDark);
+    HICON hNewSmall = NSvgUtil::CreateIconFromSvgResource(_Module.GetResourceInstance(),IDR_SVG_LOGO,iSmall,bDark);
 
     if (hNewBig != NULL)
     {
@@ -699,16 +678,16 @@ void CMainFrame::InitializeProjectImageLists(UINT uDpi)
         DestroyIcon(hIcon);
     }
 
-    hIcon = NDpiUtil::LoadScaledIcon(_Module.GetResourceInstance(),MAKEINTRESOURCE(IDI_DATAICON),iSm);
+    hIcon = NSvgUtil::CreateIconFromSvgResource(_Module.GetResourceInstance(),IDR_SVG_PROJ_DATA,iSm,NThemeUtil::IsDarkMode());
     if (hIcon != NULL) { ImageList_AddIcon(m_hProjectTreeImageList,hIcon); DestroyIcon(hIcon); }
 
-    hIcon = NDpiUtil::LoadScaledIcon(_Module.GetResourceInstance(),MAKEINTRESOURCE(IDI_AUDIOICON),iSm);
+    hIcon = NSvgUtil::CreateIconFromSvgResource(_Module.GetResourceInstance(),IDR_SVG_PROJ_AUDIO,iSm,NThemeUtil::IsDarkMode());
     if (hIcon != NULL) { ImageList_AddIcon(m_hProjectTreeImageList,hIcon); DestroyIcon(hIcon); }
 
-    hIcon = NDpiUtil::LoadScaledIcon(_Module.GetResourceInstance(),MAKEINTRESOURCE(IDI_MIXEDICON),iSm);
+    hIcon = NSvgUtil::CreateIconFromSvgResource(_Module.GetResourceInstance(),IDR_SVG_PROJ_MIXED,iSm,NThemeUtil::IsDarkMode());
     if (hIcon != NULL) { ImageList_AddIcon(m_hProjectTreeImageList,hIcon); DestroyIcon(hIcon); }
 
-    hIcon = NDpiUtil::LoadScaledIcon(_Module.GetResourceInstance(),MAKEINTRESOURCE(IDI_VIDEOICON),iSm);
+    hIcon = NSvgUtil::CreateIconFromSvgResource(_Module.GetResourceInstance(),IDR_SVG_PROJ_VIDEO,iSm,NThemeUtil::IsDarkMode());
     if (hIcon != NULL) { ImageList_AddIcon(m_hProjectTreeImageList,hIcon); DestroyIcon(hIcon); }
 
     m_ProjectTreeView.SetImageList(m_hProjectTreeImageList,LVSIL_NORMAL);
@@ -1190,15 +1169,20 @@ LRESULT CMainFrame::OnCreate(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &bHandle
     HWND hWndToolBar = CreateToolBarCtrl();
 
     CreateSimpleReBar(ATL_SIMPLE_REBAR_NOBORDER_STYLE);
+    m_ThemedReBar.SubclassWindow(m_hWndToolBar);
     AddSimpleReBarBandCtrl(m_hWndToolBar,hWndCmdBar,REBAR_MENUBAR_ID,NULL,true,0,FALSE);
     AddSimpleReBarBandCtrl(m_hWndToolBar,hWndToolBar,REBAR_TOOLBAR_ID,NULL,true,0,FALSE);
     UpdateReBarBandHeights();
 
     CreateSimpleStatusBar();
+    m_ThemedStatusBar.SubclassWindow(m_hWndStatusBar);
     m_hStatusFont = NDpiUtil::CreateGuiFont(m_uDpi);
     if (m_hStatusFont != NULL)
         ::SendMessage(m_hWndStatusBar,WM_SETFONT,(WPARAM)m_hStatusFont,TRUE);
     ::SendMessage(m_hWndStatusBar,WM_SIZE,0,0);
+
+    NThemeUtil::ApplyTitleBarTheme(m_hWnd);
+    NThemeUtil::AttachDarkToolbar(hWndToolBar);
 
     UIAddToolBar(hWndToolBar);
     UISetCheck(ID_VIEW_STANDARDTOOLBAR,1);
@@ -1276,6 +1260,9 @@ LRESULT CMainFrame::OnCreate(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &bHandle
 
     // Translate the window.
     Translate();
+
+    // Apply initial theme to all created panes and child controls.
+    ApplyTheme();
 
     if (m_szProjectFile[0] != '\0')
     {
@@ -1411,6 +1398,97 @@ LRESULT CMainFrame::OnDestroy(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &bHandl
     ATLASSERT(bHandled);  // Should have been set by WTL.
     PostQuitMessage(0);
 
+    return 0;
+}
+
+void CMainFrame::ApplyTheme()
+{
+    NSvgUtil::ClearCache();
+    NThemeUtil::ApplyTitleBarTheme(m_hWnd);
+
+    InitializeMainSmallImageList(m_uDpi);
+    InitializeMiniToolBarImageList(m_uDpi);
+    InitializeProjectImageLists(m_uDpi);
+    ApplyWindowIcons(m_uDpi);
+    ApplyCmdBarDpi(m_uDpi);
+
+    if (m_ToolBar.IsWindow())
+    {
+        m_ToolBar.SetImageList(g_DynamicSettings.m_iToolBarIcon == TOOLBAR_ICON_SMALL ?
+            m_hMainSmallImageList : m_hMainLargeImageList);
+        m_ToolBar.AutoSize();
+        NThemeUtil::AttachDarkToolbar(m_ToolBar);
+        m_ToolBar.Invalidate(TRUE);
+    }
+    UpdateReBarBandHeights();
+
+    if (::IsWindow(m_hWndToolBar))
+        ::RedrawWindow(m_hWndToolBar,NULL,NULL,RDW_ERASE | RDW_INVALIDATE | RDW_ALLCHILDREN);
+
+    if (::IsWindow(m_hWndStatusBar))
+        ::RedrawWindow(m_hWndStatusBar,NULL,NULL,RDW_ERASE | RDW_INVALIDATE);
+
+    if (m_ShellListViewContainer.IsWindow())
+    {
+        m_ShellListViewContainer.SetImageList(m_hMiniToolBarImageList);
+        m_ShellListViewContainer.UpdateToolBar();
+        m_ShellListViewContainer.Invalidate(TRUE);
+    }
+    if (m_ProjectListViewContainer.IsWindow())
+    {
+        m_ProjectListViewContainer.SetImageList(m_hMiniToolBarImageList);
+        m_ProjectListViewContainer.UpdateToolBar();
+        m_ProjectListViewContainer.Invalidate(TRUE);
+    }
+    if (m_ShellTreeViewContainer.IsWindow())
+    {
+        m_ShellTreeViewContainer.UpdateDpi(m_uDpi);
+        m_ShellTreeViewContainer.Invalidate(TRUE);
+    }
+    if (m_ProjectTreeViewContainer.IsWindow())
+    {
+        m_ProjectTreeViewContainer.UpdateDpi(m_uDpi);
+        m_ProjectTreeViewContainer.Invalidate(TRUE);
+    }
+
+    if (m_ShellTreeView.IsWindow())
+        NThemeUtil::ApplyTreeViewTheme(m_ShellTreeView);
+    if (m_ProjectTreeView.IsWindow())
+        NThemeUtil::ApplyTreeViewTheme(m_ProjectTreeView);
+    if (m_ProjectListView.IsWindow())
+        NThemeUtil::ApplyListViewTheme(m_ProjectListView,true);
+    if (m_pShellListView != NULL)
+    {
+        HWND hShellLV = m_pShellListView->GetListViewHandle();
+        if (hShellLV != NULL)
+            NThemeUtil::ApplyListViewTheme(hShellLV,true);
+    }
+
+    m_MainView.UpdateDpi(m_uDpi);
+    m_SpaceMeter.UpdateDpi(m_uDpi);
+    if (m_WelcomePane.IsWindow())
+        m_WelcomePane.Invalidate(TRUE);
+    if (m_SpaceMeterView.IsWindow())
+        m_SpaceMeterView.Invalidate(TRUE);
+    if (m_ExplorerView.IsWindow())
+        m_ExplorerView.Invalidate(TRUE);
+    if (m_ProjectView.IsWindow())
+        m_ProjectView.Invalidate(TRUE);
+
+    if (g_pLogDlg != NULL && g_pLogDlg->IsWindow())
+        NThemeUtil::RefreshDialogTheme(*g_pLogDlg);
+
+    ::RedrawWindow(m_hWnd,NULL,NULL,RDW_ERASE | RDW_FRAME | RDW_INVALIDATE | RDW_ALLCHILDREN);
+}
+
+LRESULT CMainFrame::OnSettingChange(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &bHandled)
+{
+    if (lParam != 0 && lstrcmpi((LPCTSTR)lParam,_T("ImmersiveColorSet")) == 0)
+    {
+        if (NThemeUtil::RefreshSystemTheme())
+            ApplyTheme();
+    }
+    bHandled = FALSE;
     return 0;
 }
 
@@ -1800,6 +1878,13 @@ LRESULT CMainFrame::OnSLVDoneBrowseObject(UINT uMsg,WPARAM wParam,LPARAM lParam,
     // Remember the new path if the user has selected that option.
     if (g_GlobalSettings.m_bRememberShell)
         lstrcpy(g_DynamicSettings.m_szShellDir,szFullName);
+
+    if (m_pShellListView != NULL)
+    {
+        HWND hShellLV = m_pShellListView->GetListViewHandle();
+        if (hShellLV != NULL)
+            NThemeUtil::ApplyListViewTheme(hShellLV,true);
+    }
 
     bHandled = true;
     return 0;

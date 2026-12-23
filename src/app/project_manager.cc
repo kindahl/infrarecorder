@@ -706,7 +706,7 @@ void CProjectManager::SetupAudioListView()
     @param pListView project list view control.
     @param pTreeView project tree view control.
 */
-void CProjectManager::AssignControls(CSplitterWindow *pProjectView,CCustomContainer *pContainer,
+void CProjectManager::AssignControls(CThemedSplitterWindow *pProjectView,CCustomContainer *pContainer,
                                      CSpaceMeter *pSpaceMeter,CListViewCtrl *pListView,
                                      CTreeViewCtrlEx *pTreeView)
 {

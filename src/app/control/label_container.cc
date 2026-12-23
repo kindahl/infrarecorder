@@ -25,6 +25,8 @@
 #include "resource.h"
 #include "ctrl_messages.hh"
 #include "dpi_util.hh"
+#include "svg_util.hh"
+#include "theme_util.hh"
 
 CLabelContainer::CLabelContainer(bool bClosable)
 {
@@ -75,9 +77,12 @@ void CLabelContainer::InitializeImageList(UINT uDpi)
     }
 
     int iBtn = NDpiUtil::Scale(16,uDpi);
-    m_hCloseImageList = NDpiUtil::CreateScaledImageList(
-        _Module.GetResourceInstance(),IDB_PANECLOSEBITMAP,4,
-        iBtn,iBtn,true,RGB(255,0,255));
+    static const UINT kCloseIds[4] = {
+        IDR_SVG_CLOSE_0, IDR_SVG_CLOSE_1, IDR_SVG_CLOSE_2, IDR_SVG_CLOSE_3
+    };
+    m_hCloseImageList = NSvgUtil::CreateImageListFromSvgResources(
+        _Module.GetResourceInstance(),kCloseIds,4,
+        iBtn,iBtn,NThemeUtil::IsDarkMode());
 }
 
 void CLabelContainer::UpdateDpi(UINT uDpi)
@@ -307,7 +312,13 @@ void CLabelContainer::DrawText(CDCHandle dc,RECT *pHeaderRect)
 {
     HFONT hOldFont = NULL;
 
-    if (g_WinVer.m_ulMajorVersion == MAJOR_WINVISTA &&
+    if (NThemeUtil::IsDarkMode())
+    {
+        hOldFont = (HFONT)SelectObject(dc,m_hBoldFont != NULL ? m_hBoldFont : AtlGetDefaultGuiFont());
+        ::SetBkMode(dc,TRANSPARENT);
+        ::SetTextColor(dc,NThemeUtil::GetPalette().crText);
+    }
+    else if (g_WinVer.m_ulMajorVersion == MAJOR_WINVISTA &&
         g_WinVer.m_ulMinorVersion == MINOR_WINVISTA &&
         g_VisualStyles.IsThemeActive())
     {
@@ -349,6 +360,16 @@ void CLabelContainer::DrawBackground(CDCHandle dc,RECT *pHeaderRect)
     // Bottom border.
     rcMisc.top = pHeaderRect->bottom - iBottomBorder;
     rcMisc.bottom = pHeaderRect->bottom;
+    if (NThemeUtil::IsDarkMode())
+    {
+        FillRect(dc,&rcMisc,NThemeUtil::GetSurfaceBrush());
+        rcMisc.top = pHeaderRect->top;
+        rcMisc.bottom = pHeaderRect->bottom - iBottomBorder;
+        FillRect(dc,&rcMisc,NThemeUtil::GetSurfaceAltBrush());
+        RECT rcLine = { pHeaderRect->left, pHeaderRect->bottom - iBottomBorder - 1, pHeaderRect->right, pHeaderRect->bottom - iBottomBorder };
+        FillRect(dc,&rcLine,NThemeUtil::GetBorderBrush());
+        return;
+    }
     FillRect(dc,&rcMisc,GetSysColorBrush(COLOR_BTNFACE));
 
     if (g_WinVer.m_ulMajorVersion == MAJOR_WINVISTA &&

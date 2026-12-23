@@ -22,6 +22,7 @@
 #include <ckfilesystem/filesystemhelper.hh>
 #include <base/xml_processor.hh>
 #include "space_meter.hh"
+#include "themed_controls.hh"
 #include "tree_manager.hh"
 #include "custom_container.hh"
 #include "advanced_progress.hh"
@@ -106,7 +107,7 @@ private:
 
     CProjectNode *m_pActionNode;	// Used for random internal temporary purposes.
 
-    CSplitterWindow *m_pProjectView;
+    CThemedSplitterWindow *m_pProjectView;
     CCustomContainer *m_pContainer;
     CSpaceMeter *m_pSpaceMeter;
     CListViewCtrl *m_pListView;
@@ -158,7 +159,7 @@ public:
     LRESULT OnRename(WORD wNotifyCode,WORD wID,HWND hWndCtl,BOOL &bHandled);
     LRESULT OnRemove(WORD wNotifyCode,WORD wID,HWND hWndCtl,BOOL &bHandled);
 
-    void AssignControls(CSplitterWindow *pProjectView,CCustomContainer *pContainer,
+    void AssignControls(CThemedSplitterWindow *pProjectView,CCustomContainer *pContainer,
         CSpaceMeter *pSpaceMeter,CListViewCtrl *pListView,CTreeViewCtrlEx *pTreeView);
 
     void EnableAll(int iID,bool bEnable,HMENU hMenu = NULL);

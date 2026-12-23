@@ -327,7 +327,55 @@
 #define IDC_WIZARDCHECK                 1224
 #define IDC_BUTTON3                     1225
 #define IDC_NUMCOPIESSTATIC             1226
-#define IDC_NUMCOPIESCOMBO              1228
+#define IDC_NUMCOPIESCOMBO              1228
+#define IDR_SVG_MAIN_0                  400
+#define IDR_SVG_MAIN_1                  401
+#define IDR_SVG_MAIN_2                  402
+#define IDR_SVG_MAIN_3                  403
+#define IDR_SVG_MAIN_4                  404
+#define IDR_SVG_MAIN_5                  405
+#define IDR_SVG_MAIN_6                  406
+#define IDR_SVG_MAIN_7                  407
+#define IDR_SVG_MAIN_8                  408
+#define IDR_SVG_MAIN_9                  409
+#define IDR_SVG_MAIN_10                 410
+#define IDR_SVG_MAIN_11                 411
+#define IDR_SVG_MAIN_12                 412
+#define IDR_SVG_MAIN_13                 413
+#define IDR_SVG_MAIN_14                 414
+#define IDR_SVG_MAIN_15                 415
+#define IDR_SVG_MAIN_16                 416
+#define IDR_SVG_MAIN_17                 417
+#define IDR_SVG_MAIN_18                 418
+#define IDR_SVG_MINI_0                  420
+#define IDR_SVG_MINI_1                  421
+#define IDR_SVG_MINI_2                  422
+#define IDR_SVG_MINI_3                  423
+#define IDR_SVG_MINI_4                  424
+#define IDR_SVG_MINI_5                  425
+#define IDR_SVG_MINI_6                  426
+#define IDR_SVG_TRACK_0                 430
+#define IDR_SVG_TRACK_1                 431
+#define IDR_SVG_TRACK_2                 432
+#define IDR_SVG_CLOSE_0                 435
+#define IDR_SVG_CLOSE_1                 436
+#define IDR_SVG_CLOSE_2                 437
+#define IDR_SVG_CLOSE_3                 438
+#define IDR_SVG_REFRESH                 440
+#define IDR_SVG_PROJ_DATA               441
+#define IDR_SVG_PROJ_AUDIO              442
+#define IDR_SVG_PROJ_MIXED              443
+#define IDR_SVG_PROJ_VIDEO              444
+#define IDR_SVG_WIZ_DATA                450
+#define IDR_SVG_WIZ_AUDIO               451
+#define IDR_SVG_WIZ_VIDEO               452
+#define IDR_SVG_WIZ_WRITE               453
+#define IDR_SVG_WIZ_COPY                454
+#define IDR_SVG_WIZ_READ                455
+#define IDR_SVG_LOGO                    456
+#define IDC_THEMESTATIC                 1229
+#define IDC_THEMECOMBO                  1230
+
 #define IDC_PROJECTTREEVIEW             10001
 #define IDC_PROJECTLISTVIEW             10002
 #define IDC_SHELLTREEVIEW               10003
@@ -399,7 +447,7 @@
 #ifndef APSTUDIO_READONLY_SYMBOLS
 #define _APS_NEXT_RESOURCE_VALUE        298
 #define _APS_NEXT_COMMAND_VALUE         32845
-#define _APS_NEXT_CONTROL_VALUE         1229
+#define _APS_NEXT_CONTROL_VALUE         1231
 #define _APS_NEXT_SYMED_VALUE           101
 #endif
 #endif

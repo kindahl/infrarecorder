@@ -24,6 +24,8 @@
 #include "settings.hh"
 #include "lang_util.hh"
 #include "dpi_util.hh"
+#include "svg_util.hh"
+#include "theme_util.hh"
 
 CProjectPropGeneralPage::CProjectPropGeneralPage()
 {
@@ -98,8 +100,8 @@ void CProjectPropGeneralPage::SetupDataProject()
     TCHAR szBuffer[64];
 
     // Create the icon.
-    m_hIcon = NDpiUtil::LoadScaledIcon(_Module.GetResourceInstance(),MAKEINTRESOURCE(IDI_DATAICON),
-        NDpiUtil::GetSystemMetricsDpi(SM_CXICON,NDpiUtil::GetWindowDpi(m_hWnd)));
+    m_hIcon = NSvgUtil::CreateIconFromSvgResource(_Module.GetResourceInstance(),IDR_SVG_PROJ_DATA,
+        NDpiUtil::GetSystemMetricsDpi(SM_CXICON,NDpiUtil::GetWindowDpi(m_hWnd)),NThemeUtil::IsDarkMode());
     SendMessage(GetDlgItem(IDC_ICONSTATIC),STM_SETICON,(WPARAM)m_hIcon,0L);
 
     // Label name.
@@ -128,8 +130,8 @@ void CProjectPropGeneralPage::SetupAudioProject()
     TCHAR szBuffer[64];
 
     // Create the icon.
-    m_hIcon = NDpiUtil::LoadScaledIcon(_Module.GetResourceInstance(),MAKEINTRESOURCE(IDI_AUDIOICON),
-        NDpiUtil::GetSystemMetricsDpi(SM_CXICON,NDpiUtil::GetWindowDpi(m_hWnd)));
+    m_hIcon = NSvgUtil::CreateIconFromSvgResource(_Module.GetResourceInstance(),IDR_SVG_PROJ_AUDIO,
+        NDpiUtil::GetSystemMetricsDpi(SM_CXICON,NDpiUtil::GetWindowDpi(m_hWnd)),NThemeUtil::IsDarkMode());
     SendMessage(GetDlgItem(IDC_ICONSTATIC),STM_SETICON,(WPARAM)m_hIcon,0L);
 
     // Label name.
@@ -155,8 +157,8 @@ void CProjectPropGeneralPage::SetupMixedProject()
     TCHAR szBuffer[64];
 
     // Create the icon.
-    m_hIcon = NDpiUtil::LoadScaledIcon(_Module.GetResourceInstance(),MAKEINTRESOURCE(IDI_MIXEDICON),
-        NDpiUtil::GetSystemMetricsDpi(SM_CXICON,NDpiUtil::GetWindowDpi(m_hWnd)));
+    m_hIcon = NSvgUtil::CreateIconFromSvgResource(_Module.GetResourceInstance(),IDR_SVG_PROJ_MIXED,
+        NDpiUtil::GetSystemMetricsDpi(SM_CXICON,NDpiUtil::GetWindowDpi(m_hWnd)),NThemeUtil::IsDarkMode());
     SendMessage(GetDlgItem(IDC_ICONSTATIC),STM_SETICON,(WPARAM)m_hIcon,0L);
 
     // Label name.
@@ -202,6 +204,8 @@ LRESULT CProjectPropGeneralPage::OnInitDialog(UINT uMsg,WPARAM wParam,LPARAM lPa
 
     // Translate the window.
     Translate();
+
+    NThemeUtil::AttachDialogTheme(m_hWnd);
 
     return TRUE;
 }

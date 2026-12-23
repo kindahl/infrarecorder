@@ -93,6 +93,7 @@ bool CGlobalSettings::Save(CXmlProcessor *pXml)
         pXml->AddElement(_T("Wizard"),m_bShowWizard);
         pXml->AddElement(_T("GraceTime"),m_iGraceTime);
         pXml->AddElement(_T("FIFO"),m_iFIFOSize);
+        pXml->AddElement(_T("Theme"),m_iThemeMode);
         if (m_iFIFOSize > FIFO_MAX)
             m_iFIFOSize = FIFO_MAX;
         else if (m_iFIFOSize < FIFO_MIN)
@@ -143,6 +144,9 @@ bool CGlobalSettings::Load(CXmlProcessor *pXml)
     pXml->GetSafeElementData(_T("Wizard"),&m_bShowWizard);
     pXml->GetSafeElementData(_T("GraceTime"),&m_iGraceTime);
     pXml->GetSafeElementData(_T("FIFO"),&m_iFIFOSize);
+    pXml->GetSafeElementData(_T("Theme"),&m_iThemeMode);
+    if (m_iThemeMode < THEME_LIGHT || m_iThemeMode > THEME_SYSTEM)
+        m_iThemeMode = THEME_LIGHT;
 
     // Temporary folder.
     pXml->GetSafeElementData(_T("TempPath"),m_szTempPath,MAX_PATH - 1);

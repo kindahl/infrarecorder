@@ -32,6 +32,8 @@
 #include "settings.hh"
 #include "save_tracks_dlg.hh"
 #include "dpi_util.hh"
+#include "svg_util.hh"
+#include "theme_util.hh"
 #include "tracks_dlg.hh"
 
 CTracksDlg::CTracksDlg(bool bAppMode)
@@ -88,35 +90,22 @@ unsigned long CTracksDlg::MSFToLBA(unsigned long ulMin,unsigned long ulSec,
 void CTracksDlg::InitListImageList()
 {
     int iSm = NDpiUtil::Scale(16,m_hWnd);
+    bool bDark = NThemeUtil::IsDarkMode();
     m_hListImageList = ImageList_Create(iSm,iSm,ILC_COLOR32,4,5);
 
-    HICON hIcon = NDpiUtil::LoadScaledIcon(_Module.GetResourceInstance(),MAKEINTRESOURCE(IDI_DATAICON),iSm);
+    HICON hIcon = NSvgUtil::CreateIconFromSvgResource(_Module.GetResourceInstance(),IDR_SVG_PROJ_DATA,iSm,bDark);
     if (hIcon != NULL) { ImageList_AddIcon(m_hListImageList,hIcon); DestroyIcon(hIcon); }
 
-    hIcon = NDpiUtil::LoadScaledIcon(_Module.GetResourceInstance(),MAKEINTRESOURCE(IDI_AUDIOICON),iSm);
+    hIcon = NSvgUtil::CreateIconFromSvgResource(_Module.GetResourceInstance(),IDR_SVG_PROJ_AUDIO,iSm,bDark);
     if (hIcon != NULL) { ImageList_AddIcon(m_hListImageList,hIcon); DestroyIcon(hIcon); }
 }
 
 void CTracksDlg::InitToolBarImageList()
 {
     int iSm = NDpiUtil::Scale(16,m_hWnd);
-
-    // Get color depth (minimum requirement is 32-bits for alpha blended images).
-    HDC hDC = ::GetDC(HWND_DESKTOP);
-    int iBitsPixel = hDC != NULL ? GetDeviceCaps(hDC,BITSPIXEL) : 32;
-    if (hDC != NULL)
-        ::ReleaseDC(HWND_DESKTOP,hDC);
-    
-    if (g_WinVer.m_ulMajorCCVersion >= 6 && iBitsPixel >= 32)
-    {
-        m_hToolBarImageList = NDpiUtil::CreateScaledImageList(
-            _Module.GetResourceInstance(),IDB_TRACKTOOLBARBITMAP,3,iSm,iSm,false);
-    }
-    else
-    {
-        m_hToolBarImageList = NDpiUtil::CreateScaledImageList(
-            _Module.GetResourceInstance(),IDB_TRACKTOOLBARBITMAP_,3,iSm,iSm,true,RGB(255,0,255));
-    }
+    static const UINT kTrackIds[3] = { IDR_SVG_TRACK_0, IDR_SVG_TRACK_1, IDR_SVG_TRACK_2 };
+    m_hToolBarImageList = NSvgUtil::CreateImageListFromSvgResources(
+        _Module.GetResourceInstance(),kTrackIds,3,iSm,iSm,NThemeUtil::IsDarkMode());
 }
 
 void CTracksDlg::AddToolBarSeparator()
@@ -247,6 +236,8 @@ LRESULT CTracksDlg::OnInitDialog(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &bHa
 
     // Translate the window.
     Translate();
+
+    NThemeUtil::AttachDialogTheme(m_hWnd);
 
     return TRUE;
 }

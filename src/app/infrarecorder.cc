@@ -34,6 +34,8 @@
 #include "info_dlg.hh"
 #include "about_window.hh"
 #include "dpi_util.hh"
+#include "svg_util.hh"
+#include "theme_util.hh"
 #include "infrarecorder.hh"
 
 CAppModule _Module;
@@ -146,8 +148,8 @@ int Run(LPTSTR lpstrCmdLine = NULL,int nCmdShow = SW_SHOWDEFAULT)
         {
             UINT uDpi = NDpiUtil::GetWindowDpi(*g_pMainFrame);
             RECT rcWindow = g_DynamicSettings.m_rcWindow;
-            rcWindow.right = rcWindow.left + NDpiUtil::Scale(500,uDpi);
-            rcWindow.bottom = rcWindow.top + NDpiUtil::Scale(400,uDpi);
+            rcWindow.right = rcWindow.left + NDpiUtil::Scale(540,uDpi);
+            rcWindow.bottom = rcWindow.top + NDpiUtil::Scale(420,uDpi);
 
             g_pMainFrame->SetWindowPos(HWND_TOP,&rcWindow,0);
         }
@@ -162,8 +164,8 @@ int Run(LPTSTR lpstrCmdLine = NULL,int nCmdShow = SW_SHOWDEFAULT)
         {
             UINT uDpi = NDpiUtil::GetWindowDpi(*g_pMainFrame);
             RECT rcWindow = g_DynamicSettings.m_rcWindow;
-            rcWindow.right = rcWindow.left + NDpiUtil::Scale(500,uDpi);
-            rcWindow.bottom = rcWindow.top + NDpiUtil::Scale(400,uDpi);
+            rcWindow.right = rcWindow.left + NDpiUtil::Scale(540,uDpi);
+            rcWindow.bottom = rcWindow.top + NDpiUtil::Scale(420,uDpi);
 
             g_pMainFrame->SetWindowPos(HWND_TOP,&rcWindow,0);
         }
@@ -362,6 +364,7 @@ int WINAPI _tWinMain(HINSTANCE hInstance,HINSTANCE hPrevInstance,LPTSTR lpstrCmd
 
             // Load the configuration.
             g_SettingsManager.Load();
+            NThemeUtil::SetThemeMode(g_GlobalSettings.m_iThemeMode);
 
             // Create the log dialog.
             LogDlg.Create(HWND_DESKTOP);
@@ -428,6 +431,8 @@ int WINAPI _tWinMain(HINSTANCE hInstance,HINSTANCE hPrevInstance,LPTSTR lpstrCmd
 
         _Module.Term();
         OleUninitialize();
+        NSvgUtil::ClearCache();
+        NThemeUtil::Shutdown();
 
         return (int)nRet;
     }

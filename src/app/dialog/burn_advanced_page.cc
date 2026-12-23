@@ -17,6 +17,7 @@
  */
 
 #include "stdafx.hh"
+#include "theme_util.hh"
 #include "burn_advanced_page.hh"
 #include "ctrl_messages.hh"
 #include "cdrtools_parse_strings.hh"
@@ -128,6 +129,8 @@ LRESULT CBurnAdvancedPage::OnInitDialog(UINT uMsg,WPARAM wParam,LPARAM lParam,BO
 
     // Translate the window.
     Translate();
+
+    NThemeUtil::AttachDialogTheme(m_hWnd);
 
     return TRUE;
 }

@@ -36,6 +36,10 @@
 #include "settings.hh"
 #include "welcome_pane.hh"
 #include "dpi_util.hh"
+#include "svg_util.hh"
+#include "theme_util.hh"
+#include "themed_command_bar.hh"
+#include "themed_controls.hh"
 
 // HACK: Enable doublebuffering on XP systems.
 #if (_WIN32_WINNT < 0x501)
@@ -97,13 +101,15 @@ private:
     HFONT m_hStatusFont;
     HICON m_hIconBig;
     HICON m_hIconSmall;
-    CCommandBarCtrl m_CmdBar;
+    CThemedCommandBarCtrl m_CmdBar;
     CCustomToolBarCtrl m_ToolBar;
-    CHorSplitterWindow m_SpaceMeterView;
+    CThemedReBar m_ThemedReBar;
+    CThemedStatusBar m_ThemedStatusBar;
+    CThemedHorSplitterWindow m_SpaceMeterView;
     CMainView m_MainView;
 
-    CSplitterWindow m_ExplorerView;
-    CSplitterWindow m_ProjectView;
+    CThemedSplitterWindow m_ExplorerView;
+    CThemedSplitterWindow m_ProjectView;
     CSpaceMeter m_SpaceMeter;
     CProjectTreeViewCtrl m_ProjectTreeView;
     CWelcomePane m_WelcomePane;
@@ -318,6 +324,7 @@ private:
         MESSAGE_HANDLER(WM_DESTROY,OnDestroy)
         MESSAGE_HANDLER(WM_CLOSE,OnClose)
         MESSAGE_HANDLER(WM_DPICHANGED,OnDpiChanged)
+        MESSAGE_HANDLER(WM_SETTINGCHANGE,OnSettingChange)
         MESSAGE_HANDLER(WM_SHELLCHANGE,OnShellChange)
         MESSAGE_HANDLER(WM_GETISHELLBROWSER,OnGetIShellBrowser)
         MESSAGE_HANDLER(WM_CONTEXTMENU,OnContextMenu)
@@ -440,11 +447,13 @@ private:
     HMENU GetToolBarsMenu();
     HIMAGELIST GetToolBarSmall();
     HIMAGELIST GetToolBarLarge();
+    void ApplyTheme();
 
     LRESULT OnCreate(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &bHandled);
     LRESULT OnDestroy(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &bHandled);
     LRESULT OnClose(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &bHandled);
     LRESULT OnDpiChanged(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &bHandled);
+    LRESULT OnSettingChange(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &bHandled);
     LRESULT OnShellChange(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &bHandled);
     LRESULT OnGetIShellBrowser(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &bHandled);
     LRESULT OnContextMenu(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &bHandled);

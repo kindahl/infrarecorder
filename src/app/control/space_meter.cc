@@ -23,6 +23,7 @@
 #include "lang_util.hh"
 #include "version.hh"
 #include "dpi_util.hh"
+#include "theme_util.hh"
 #include "space_meter.hh"
 
 CSpaceMeter::CSpaceMeter()
@@ -148,10 +149,11 @@ void CSpaceMeter::DrawBar(HDC hDC,RECT *pClientRect)
     // Draw a different meter on Windows Vista systems.
     if (m_hProgressTheme == NULL)
     {
+        bool bDark = NThemeUtil::IsDarkMode();
         switch (m_iDrawState)
         {
             case SPACEMETER_DRAWSTATE_NORMAL:
-                FillRect(hDC,&rcBar,m_hBarBorderBrush);
+                FillRect(hDC,&rcBar,bDark ? NThemeUtil::GetBorderBrush() : m_hBarBorderBrush);
                 break;
 
             case SPACEMETER_DRAWSTATE_WARN:
@@ -168,19 +170,26 @@ void CSpaceMeter::DrawBar(HDC hDC,RECT *pClientRect)
         // First we draw the free space.
         rcBar.left += m_iMeterPosition;
 
-        switch (m_iDrawState)
+        if (bDark)
         {
-            case SPACEMETER_DRAWSTATE_NORMAL:
-                DrawVertGradientRect(hDC,&rcBar,SPACEMETER_BARCOLOR_FREETOP,SPACEMETER_BARCOLOR_FREEBOTTOM);
-                break;
+            DrawVertGradientRect(hDC,&rcBar,RGB(38,43,54),RGB(46,52,65));
+        }
+        else
+        {
+            switch (m_iDrawState)
+            {
+                case SPACEMETER_DRAWSTATE_NORMAL:
+                    DrawVertGradientRect(hDC,&rcBar,SPACEMETER_BARCOLOR_FREETOP,SPACEMETER_BARCOLOR_FREEBOTTOM);
+                    break;
 
-            case SPACEMETER_DRAWSTATE_WARN:
-                DrawVertGradientRect(hDC,&rcBar,SPACEMETER_WARNBARCOLOR_FREETOP,SPACEMETER_WARNBARCOLOR_FREEBOTTOM);
-                break;
+                case SPACEMETER_DRAWSTATE_WARN:
+                    DrawVertGradientRect(hDC,&rcBar,SPACEMETER_WARNBARCOLOR_FREETOP,SPACEMETER_WARNBARCOLOR_FREEBOTTOM);
+                    break;
 
-            case SPACEMETER_DRAWSTATE_FULL:
-                DrawVertGradientRect(hDC,&rcBar,SPACEMETER_FULLBARCOLOR_FREETOP,SPACEMETER_FULLBARCOLOR_FREEBOTTOM);
-                break;
+                case SPACEMETER_DRAWSTATE_FULL:
+                    DrawVertGradientRect(hDC,&rcBar,SPACEMETER_FULLBARCOLOR_FREETOP,SPACEMETER_FULLBARCOLOR_FREEBOTTOM);
+                    break;
+            }
         }
 
         // Next we draw the allocated space.
@@ -190,15 +199,21 @@ void CSpaceMeter::DrawBar(HDC hDC,RECT *pClientRect)
         switch (m_iDrawState)
         {
             case SPACEMETER_DRAWSTATE_NORMAL:
-                DrawVertGradientRect(hDC,&rcBar,SPACEMETER_BARCOLOR_TOP,SPACEMETER_BARCOLOR_BOTTOM);
+                DrawVertGradientRect(hDC,&rcBar,
+                    bDark ? RGB(59,130,246) : SPACEMETER_BARCOLOR_TOP,
+                    bDark ? RGB(37,99,235)  : SPACEMETER_BARCOLOR_BOTTOM);
                 break;
 
             case SPACEMETER_DRAWSTATE_WARN:
-                DrawVertGradientRect(hDC,&rcBar,SPACEMETER_WARNBARCOLOR_TOP,SPACEMETER_WARNBARCOLOR_BOTTOM);
+                DrawVertGradientRect(hDC,&rcBar,
+                    bDark ? RGB(245,158,11) : SPACEMETER_WARNBARCOLOR_TOP,
+                    bDark ? RGB(217,119,6)  : SPACEMETER_WARNBARCOLOR_BOTTOM);
                 break;
 
             case SPACEMETER_DRAWSTATE_FULL:
-                DrawVertGradientRect(hDC,&rcBar,SPACEMETER_FULLBARCOLOR_TOP,SPACEMETER_FULLBARCOLOR_BOTTOM);
+                DrawVertGradientRect(hDC,&rcBar,
+                    bDark ? RGB(239,68,68) : SPACEMETER_FULLBARCOLOR_TOP,
+                    bDark ? RGB(185,28,28) : SPACEMETER_FULLBARCOLOR_BOTTOM);
                 break;
         }
     }
@@ -245,12 +260,15 @@ void CSpaceMeter::DrawFullBar(HDC hDC,RECT *pClientRect)
     // Draw a different meter on Windows Vista systems.
     if (m_hProgressTheme == NULL)
     {
+        bool bDark = NThemeUtil::IsDarkMode();
         FillRect(hDC,&rcBar,m_hFullBarBorderBrush);
 
         ContractRect(&rcBar,1);
 
         // Draw the allocated space.
-        DrawVertGradientRect(hDC,&rcBar,SPACEMETER_FULLBARCOLOR_TOP,SPACEMETER_FULLBARCOLOR_BOTTOM);
+        DrawVertGradientRect(hDC,&rcBar,
+            bDark ? RGB(239,68,68) : SPACEMETER_FULLBARCOLOR_TOP,
+            bDark ? RGB(185,28,28) : SPACEMETER_FULLBARCOLOR_BOTTOM);
     }
     else
     {
@@ -272,22 +290,29 @@ void CSpaceMeter::DrawMeter(HDC hDC,RECT *pClientRect,RECT *pBarRect)
 
     HFONT hOldFont = (HFONT)SelectObject(hDC,m_hFont != NULL ? m_hFont : AtlGetDefaultGuiFont());
 
+    bool bDark = NThemeUtil::IsDarkMode();
+    const NThemeUtil::Palette &pal = NThemeUtil::GetPalette();
+    HBRUSH hTickBrush = bDark ? ::CreateSolidBrush(pal.crTextMuted) : NULL;
+
     for (unsigned int i = 0; i < SPACEMETER_METER_COUNT; i++)
     {
         // Draw the line.
         rcLine.left = pBarRect->left + i * m_iMeterSegmentSpacing;
         rcLine.right = rcLine.left + 1;
 
-        ::FillRect(hDC,&rcLine,::GetSysColorBrush(COLOR_WINDOWTEXT));
+        ::FillRect(hDC,&rcLine,bDark ? hTickBrush : ::GetSysColorBrush(COLOR_WINDOWTEXT));
 
         // Draw the text.
         ::SetBkMode(hDC,TRANSPARENT);
-        ::SetTextColor(hDC,::GetSysColor(COLOR_WINDOWTEXT));
+        ::SetTextColor(hDC,bDark ? pal.crText : ::GetSysColor(COLOR_WINDOWTEXT));
 
         rcText.left = rcLine.left + iTextIndent;
         DrawText(hDC,m_uiMeterSegments[i],lstrlen(m_uiMeterSegments[i]),&rcText,
             DT_LEFT | DT_END_ELLIPSIS | DT_SINGLELINE);
     }
+
+    if (hTickBrush != NULL)
+        ::DeleteObject(hTickBrush);
 
     SelectObject(hDC,hOldFont);
 }
@@ -626,7 +651,7 @@ LRESULT CSpaceMeter::OnPaint(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &bHandle
     HBITMAP hOldBitmap = (HBITMAP)SelectObject(hMemDC,hMemBitmap);
  
     // Draw the background.
-    FillRect(hMemDC,&rcClient,GetSysColorBrush(COLOR_BTNFACE));
+    FillRect(hMemDC,&rcClient,NThemeUtil::IsDarkMode() ? NThemeUtil::GetSurfaceBrush() : GetSysColorBrush(COLOR_BTNFACE));
 
     // Draw the bar.
     if (m_iDrawState == SPACEMETER_DRAWSTATE_OUTOFSCOPE)

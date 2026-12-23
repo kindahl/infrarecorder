@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <circle cx="12" cy="12" r="7.2" fill="none" stroke="{{SUBTLE}}" stroke-width="3.2" stroke-dasharray="2.8 2.85"/>
+  <circle cx="12" cy="12" r="6.2" fill="{{SURFACE}}" stroke="{{INK}}" stroke-width="1.5"/>
+  <circle cx="12" cy="12" r="2.7" fill="{{DISC_INNER}}" stroke="{{ACCENT}}" stroke-width="1.7"/>
+</svg>

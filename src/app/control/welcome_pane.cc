@@ -1,17 +1,17 @@
 /*
  * InfraRecorder - CD/DVD burning software
  * Copyright (C) 2006-2012 Christian Kindahl
- * 
+ *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
  * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- * 
+ *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU General Public License for more details.
- * 
+ *
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
@@ -25,139 +25,208 @@
 #include "lang_util.hh"
 #include "action_manager.hh"
 #include "dpi_util.hh"
+#include "svg_util.hh"
+#include "theme_util.hh"
 #include "welcome_pane.hh"
 
-CWelcomePane::CStandardButton::CStandardButton(CWelcomePane *pParent,
-                                               unsigned short usImageId,
-                                               int iX,int iY,long lCtrlId) :
-    CButton(pParent,iX,iY),m_State(STATE_NORMAL),m_bFocus(false),m_lCtrlId(lCtrlId)
+namespace
 {
-    m_Image.Open(usImageId);
+    void FillRoundedCard(HDC hDC, const RECT &rc, int iRadius, COLORREF crFill, COLORREF crBorder)
+    {
+        HBRUSH hBrush = ::CreateSolidBrush(crFill);
+        HPEN hPen = ::CreatePen(PS_SOLID, 1, crBorder);
+        HBRUSH hOldBrush = (HBRUSH)::SelectObject(hDC, hBrush);
+        HPEN hOldPen = (HPEN)::SelectObject(hDC, hPen);
+        ::RoundRect(hDC, rc.left, rc.top, rc.right, rc.bottom, iRadius, iRadius);
+        ::SelectObject(hDC, hOldBrush);
+        ::SelectObject(hDC, hOldPen);
+        ::DeleteObject(hBrush);
+        ::DeleteObject(hPen);
+    }
 }
 
-void CWelcomePane::CStandardButton::Draw(HDC hDC,UINT uDpi)
+CWelcomePane::CStandardButton::CStandardButton(CWelcomePane *pParent,
+                                               UINT uSvgResId,
+                                               const TCHAR *szLine1,
+                                               const TCHAR *szLine2,
+                                               int iCol,int iRow,
+                                               long lCtrlId) :
+    CButton(pParent,uSvgResId,szLine1,szLine2,iCol,iRow),
+    m_State(STATE_NORMAL),m_lCtrlId(lCtrlId)
 {
-    CPngFile *pBg = NULL;
-    switch (m_State)
-    {
-        case STATE_NORMAL:
-            pBg = m_bFocus ? &m_pParent->m_StandardFocusImage : &m_pParent->m_StandardNormalImage;
-            break;
+}
 
-        case STATE_HOT:
-            pBg = m_bFocus ? &m_pParent->m_StandardHoverFocusImage : &m_pParent->m_StandardHoverImage;
-            break;
-    }
+void CWelcomePane::CStandardButton::Draw(HDC hDC,UINT uDpi,HFONT hTitleFont,HFONT hSubFont)
+{
+    (void)hSubFont;
+    const NThemeUtil::Palette &pal = NThemeUtil::GetPalette();
+    bool bDark = NThemeUtil::IsDarkMode();
 
-    if (pBg != NULL)
-    {
-        pBg->DrawScaled(hDC,GetX(),GetY(),
-                        NDpiUtil::Scale((int)pBg->GetWidth(),uDpi),
-                        NDpiUtil::Scale((int)pBg->GetHeight(),uDpi));
-    }
+    RECT rc = { GetX(), GetY(), GetX() + GetWidth(), GetY() + GetHeight() };
+    int iRadius = NDpiUtil::Scale(10,uDpi);
+    COLORREF crFill = (m_State == STATE_HOT) ? pal.crCardHover : pal.crCardBg;
+    COLORREF crBorder = (m_State == STATE_HOT) ? pal.crAccent : pal.crBorder;
+    FillRoundedCard(hDC,rc,iRadius,crFill,crBorder);
 
-    m_Image.DrawScaled(hDC,GetX() + NDpiUtil::Scale(18,uDpi),GetY() + NDpiUtil::Scale(12,uDpi),
-                       NDpiUtil::Scale((int)m_Image.GetWidth(),uDpi),
-                       NDpiUtil::Scale((int)m_Image.GetHeight(),uDpi));
+    // Draw crisp SVG icon on right side
+    int iIcon = NDpiUtil::Scale(44,uDpi);
+    int iIconX = rc.right - iIcon - NDpiUtil::Scale(10,uDpi);
+    int iIconY = rc.top + (GetHeight() - iIcon) / 2;
+    NSvgUtil::DrawSvgResource(hDC,_Module.GetResourceInstance(),m_uSvgResId,
+                              iIconX,iIconY,iIcon,iIcon,bDark);
+
+    // Draw crisp ClearType title text on left side
+    RECT rcText = { rc.left + NDpiUtil::Scale(14,uDpi), rc.top, iIconX - NDpiUtil::Scale(4,uDpi), rc.bottom };
+    TCHAR szLabel[64];
+    lsprintf(szLabel,_T("%s\n%s"),m_szLine1,m_szLine2);
+
+    HFONT hOldFont = (HFONT)::SelectObject(hDC,hTitleFont);
+    ::SetBkMode(hDC,TRANSPARENT);
+    ::SetTextColor(hDC,pal.crText);
+
+    RECT rcCalc = rcText;
+    ::DrawText(hDC,szLabel,-1,&rcCalc,DT_LEFT | DT_WORDBREAK | DT_CALCRECT);
+    int iTextH = rcCalc.bottom - rcCalc.top;
+    rcText.top = rc.top + (GetHeight() - iTextH) / 2;
+    rcText.bottom = rcText.top + iTextH;
+    ::DrawText(hDC,szLabel,-1,&rcText,DT_LEFT | DT_WORDBREAK);
+
+    ::SelectObject(hDC,hOldFont);
 }
 
 bool CWelcomePane::CStandardButton::HoverTest(int iX,int iY,UINT uDpi,bool &bChanged)
 {
     (void)uDpi;
-    bool bHitX = iX > GetX() && iX < GetX() + GetWidth();
-    bool bHitY = iY > GetY() && iY < GetY() + GetHeight();
+    bool bHit = (iX >= GetX() && iX < GetX() + GetWidth() &&
+                 iY >= GetY() && iY < GetY() + GetHeight());
 
-    if (bHitX && bHitY)
-    {
-        // Update status bar.
-        if (m_State != STATE_HOT)
-            m_pParent->SetStatusText(m_lCtrlId);
+    eState NewState = bHit ? STATE_HOT : STATE_NORMAL;
+    if (bHit && m_State != STATE_HOT)
+        m_pParent->SetStatusText(m_lCtrlId);
 
-        bChanged = m_State != STATE_HOT;
-        m_State = STATE_HOT;
-        return true;
-    }
-
-    bChanged = m_State != STATE_NORMAL;
-    m_State = STATE_NORMAL;
-    return false;
+    bChanged = (NewState != m_State);
+    m_State = NewState;
+    return bHit;
 }
 
 long CWelcomePane::CStandardButton::ClickTest(int iX,int iY,UINT uDpi)
 {
     (void)uDpi;
-    bool bHitX = iX > GetX() && iX < GetX() + GetWidth();
-    bool bHitY = iY > GetY() && iY < GetY() + GetHeight();
-
-    if (bHitX && bHitY)
+    if (iX >= GetX() && iX < GetX() + GetWidth() &&
+        iY >= GetY() && iY < GetY() + GetHeight())
         return m_lCtrlId;
     return -1;
 }
 
 CWelcomePane::CMultiButton::CMultiButton(CWelcomePane *pParent,
-                                         unsigned short usImageId,
-                                         int iX,int iY,
+                                         UINT uSvgResId,
+                                         const TCHAR *szLine1,
+                                         const TCHAR *szLine2,
+                                         int iCol,int iRow,
                                          long lCtrlMainId,
                                          long lCtrlSub1Id,
                                          long lCtrlSub2Id) :
-    CButton(pParent,iX,iY),m_State(STATE_NORMAL),m_bFocus(false),
+    CButton(pParent,uSvgResId,szLine1,szLine2,iCol,iRow),
+    m_State(STATE_NORMAL),
     m_lCtrlMainId(lCtrlMainId),m_lCtrlSub1Id(lCtrlSub1Id),m_lCtrlSub2Id(lCtrlSub2Id)
 {
-    m_Image.Open(usImageId);
 }
 
-void CWelcomePane::CMultiButton::Draw(HDC hDC,UINT uDpi)
+void CWelcomePane::CMultiButton::Draw(HDC hDC,UINT uDpi,HFONT hTitleFont,HFONT hSubFont)
 {
-    CPngFile *pBg = NULL;
-    switch (m_State)
-    {
-        case STATE_NORMAL:
-            pBg = m_bFocus ? &m_pParent->m_MultiFocusImage : &m_pParent->m_MultiNormalImage;
-            break;
+    const NThemeUtil::Palette &pal = NThemeUtil::GetPalette();
+    bool bDark = NThemeUtil::IsDarkMode();
 
-        case STATE_HOTMAIN:
-            pBg = m_bFocus ? &m_pParent->m_MultiHoverFocusImage : &m_pParent->m_MultiHoverImage;
-            break;
+    RECT rc = { GetX(), GetY(), GetX() + GetWidth(), GetY() + GetHeight() };
+    int iRadius = NDpiUtil::Scale(10,uDpi);
+    int iSubW = NDpiUtil::Scale(SPLITTER_RIGHT_PAD,uDpi);
+    int iSplitX = rc.right - iSubW;
+    int iSplitY = rc.top + GetHeight() / 2;
 
-        case STATE_HOTSUB1:
-            pBg = m_bFocus ? &m_pParent->m_MultiHoverFocusSub1Image : &m_pParent->m_MultiHoverSub1Image;
-            break;
+    COLORREF crBorder = (m_State != STATE_NORMAL) ? pal.crAccent : pal.crBorder;
+    FillRoundedCard(hDC,rc,iRadius,pal.crCardBg,crBorder);
 
-        case STATE_HOTSUB2:
-            pBg = m_bFocus ? &m_pParent->m_MultiHoverFocusSub2Image : &m_pParent->m_MultiHoverSub2Image;
-            break;
-    }
+    // Paint main area & sub-button hover highlights clipped to interior
+    HRGN hRgn = ::CreateRoundRectRgn(rc.left + 1, rc.top + 1, rc.right, rc.bottom, iRadius, iRadius);
+    int iSavedDC = ::SaveDC(hDC);
+    ::SelectClipRgn(hDC,hRgn);
 
-    if (pBg != NULL)
-    {
-        pBg->DrawScaled(hDC,GetX(),GetY(),
-                        NDpiUtil::Scale((int)pBg->GetWidth(),uDpi),
-                        NDpiUtil::Scale((int)pBg->GetHeight(),uDpi));
-    }
+    RECT rcMain = { rc.left, rc.top, iSplitX, rc.bottom };
+    HBRUSH hMainBr = ::CreateSolidBrush(m_State == STATE_HOTMAIN ? pal.crCardHover : pal.crCardBg);
+    ::FillRect(hDC,&rcMain,hMainBr);
+    ::DeleteObject(hMainBr);
 
-    m_Image.DrawScaled(hDC,GetX() + NDpiUtil::Scale(15,uDpi),GetY() + NDpiUtil::Scale(12,uDpi),
-                       NDpiUtil::Scale((int)m_Image.GetWidth(),uDpi),
-                       NDpiUtil::Scale((int)m_Image.GetHeight(),uDpi));
+    RECT rcSub1 = { iSplitX, rc.top, rc.right, iSplitY };
+    HBRUSH hSub1Br = ::CreateSolidBrush(m_State == STATE_HOTSUB1 ? pal.crCardSubHover : pal.crCardSubBg);
+    ::FillRect(hDC,&rcSub1,hSub1Br);
+    ::DeleteObject(hSub1Br);
+
+    RECT rcSub2 = { iSplitX, iSplitY, rc.right, rc.bottom };
+    HBRUSH hSub2Br = ::CreateSolidBrush(m_State == STATE_HOTSUB2 ? pal.crCardSubHover : pal.crCardSubBg);
+    ::FillRect(hDC,&rcSub2,hSub2Br);
+    ::DeleteObject(hSub2Br);
+
+    // Hairline dividers between main/CD/DVD
+    RECT rcVDiv = { iSplitX, rc.top, iSplitX + 1, rc.bottom };
+    RECT rcHDiv = { iSplitX, iSplitY, rc.right, iSplitY + 1 };
+    ::FillRect(hDC,&rcVDiv,NThemeUtil::GetBorderBrush());
+    ::FillRect(hDC,&rcHDiv,NThemeUtil::GetBorderBrush());
+
+    ::RestoreDC(hDC,iSavedDC);
+    ::DeleteObject(hRgn);
+
+    // Draw SVG icon inside main area
+    int iIcon = NDpiUtil::Scale(38,uDpi);
+    int iIconX = iSplitX - iIcon - NDpiUtil::Scale(6,uDpi);
+    int iIconY = rc.top + (GetHeight() - iIcon) / 2;
+    NSvgUtil::DrawSvgResource(hDC,_Module.GetResourceInstance(),m_uSvgResId,
+                              iIconX,iIconY,iIcon,iIcon,bDark);
+
+    // Title text in main area
+    RECT rcText = { rc.left + NDpiUtil::Scale(12,uDpi), rc.top, iIconX - NDpiUtil::Scale(2,uDpi), rc.bottom };
+    TCHAR szLabel[64];
+    lsprintf(szLabel,_T("%s\n%s"),m_szLine1,m_szLine2);
+
+    HFONT hOldFont = (HFONT)::SelectObject(hDC,hTitleFont);
+    ::SetBkMode(hDC,TRANSPARENT);
+    ::SetTextColor(hDC,pal.crText);
+
+    RECT rcCalc = rcText;
+    ::DrawText(hDC,szLabel,-1,&rcCalc,DT_LEFT | DT_WORDBREAK | DT_CALCRECT);
+    int iTextH = rcCalc.bottom - rcCalc.top;
+    rcText.top = rc.top + (GetHeight() - iTextH) / 2;
+    rcText.bottom = rcText.top + iTextH;
+    ::DrawText(hDC,szLabel,-1,&rcText,DT_LEFT | DT_WORDBREAK);
+
+    // Crisp CD / DVD labels in sub-buttons
+    ::SelectObject(hDC,hSubFont);
+    ::SetTextColor(hDC,m_State == STATE_HOTSUB1 ? pal.crAccent : pal.crTextMuted);
+    ::DrawText(hDC,_T("CD"),-1,&rcSub1,DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+
+    ::SetTextColor(hDC,m_State == STATE_HOTSUB2 ? pal.crAccent : pal.crTextMuted);
+    ::DrawText(hDC,_T("DVD"),-1,&rcSub2,DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+
+    ::SelectObject(hDC,hOldFont);
 }
 
 bool CWelcomePane::CMultiButton::HoverTest(int iX,int iY,UINT uDpi,bool &bChanged)
 {
-    bool bHitX = iX > GetX() && iX < GetX() + GetWidth();
-    bool bHitY = iY > GetY() && iY < GetY() + GetHeight();
+    bool bHit = (iX >= GetX() && iX < GetX() + GetWidth() &&
+                 iY >= GetY() && iY < GetY() + GetHeight());
 
-    if (bHitX && bHitY)
+    eState NewState = STATE_NORMAL;
+    long lCtrlId = -1;
+    if (bHit)
     {
-        int iSplitterX = GetX() + NDpiUtil::Scale(SPLITTER_X,uDpi);
-        int iSplitterY = GetY() + NDpiUtil::Scale(SPLITTER_Y,uDpi);
+        int iSplitX = GetX() + GetWidth() - NDpiUtil::Scale(SPLITTER_RIGHT_PAD,uDpi);
+        int iSplitY = GetY() + GetHeight() / 2;
 
-        long lCtrlId;
-        eState NewState;
-        if (iX < iSplitterX)
+        if (iX < iSplitX)
         {
             lCtrlId = m_lCtrlMainId;
             NewState = STATE_HOTMAIN;
         }
-        else if (iY < iSplitterY)
+        else if (iY < iSplitY)
         {
             lCtrlId = m_lCtrlSub1Id;
             NewState = STATE_HOTSUB1;
@@ -167,92 +236,79 @@ bool CWelcomePane::CMultiButton::HoverTest(int iX,int iY,UINT uDpi,bool &bChange
             lCtrlId = m_lCtrlSub2Id;
             NewState = STATE_HOTSUB2;
         }
-
-        // Update status bar.
-        if (NewState != m_State)
-            m_pParent->SetStatusText(lCtrlId);
-
-        bChanged = NewState != m_State;
-        m_State = NewState;
-        return true;
     }
 
-    bChanged = m_State != STATE_NORMAL;
-    m_State = STATE_NORMAL;
-    return true;
+    if (bHit && NewState != m_State && lCtrlId != -1)
+        m_pParent->SetStatusText(lCtrlId);
+
+    bChanged = (NewState != m_State);
+    m_State = NewState;
+    return bHit;
 }
 
 long CWelcomePane::CMultiButton::ClickTest(int iX,int iY,UINT uDpi)
 {
-    bool bHitX = iX > GetX() && iX < GetX() + GetWidth();
-    bool bHitY = iY > GetY() && iY < GetY() + GetHeight();
-
-    if (bHitX && bHitY)
+    if (iX >= GetX() && iX < GetX() + GetWidth() &&
+        iY >= GetY() && iY < GetY() + GetHeight())
     {
-        int iSplitterX = GetX() + NDpiUtil::Scale(SPLITTER_X,uDpi);
-        int iSplitterY = GetY() + NDpiUtil::Scale(SPLITTER_Y,uDpi);
+        int iSplitX = GetX() + GetWidth() - NDpiUtil::Scale(SPLITTER_RIGHT_PAD,uDpi);
+        int iSplitY = GetY() + GetHeight() / 2;
 
-        if (iX < iSplitterX)
+        if (iX < iSplitX)
             return m_lCtrlMainId;
-        else if (iY < iSplitterY)
+        else if (iY < iSplitY)
             return m_lCtrlSub1Id;
         else
             return m_lCtrlSub2Id;
     }
-
     return -1;
 }
 
-CWelcomePane::CWelcomePane()
+CWelcomePane::CWelcomePane() :
+    m_hTitleFont(NULL),m_hSubFont(NULL),m_hLogoFont(NULL),m_hWatermarkFont(NULL),m_uFontDpi(0)
 {
-    //m_LogoImage.Open(_T("C:\\test.png"));
-    m_LogoImage.Open(IDR_WELCOMELOGOPNG);
-
-    // Load button images.
-    m_StandardNormalImage.Open(IDR_BUTTONNPNG);
-    m_StandardFocusImage.Open(IDR_BUTTONFPNG);
-    m_StandardHoverImage.Open(IDR_BUTTONHPNG);
-    m_StandardHoverFocusImage.Open(IDR_BUTTONHFPNG);
-
-    // Load multi button images.
-    m_MultiNormalImage.Open(IDR_MBUTTONNPNG);
-    m_MultiFocusImage.Open(IDR_MBUTTONFPNG);
-    m_MultiHoverImage.Open(IDR_MBUTTONHPNG);
-    m_MultiHoverSub1Image.Open(IDR_MBUTTONHS1PNG);
-    m_MultiHoverSub2Image.Open(IDR_MBUTTONHS2PNG);
-    m_MultiHoverFocusImage.Open(IDR_MBUTTONFPNG);
-    m_MultiHoverFocusSub1Image.Open(IDR_MBUTTONHFS1PNG);
-    m_MultiHoverFocusSub2Image.Open(IDR_MBUTTONHFS2PNG);
-
-    // Add buttons.
-    m_Buttons.push_back(new CMultiButton(this,IDR_WIZARDDATAPNG,
-        CButton::BUTTON_WIDTH * 0 + 10,10,
+    m_Buttons.push_back(new CMultiButton(this,IDR_SVG_WIZ_DATA,_T("Data"),_T("Disc"),0,0,
         ID_NEWPROJECT_DATA,ID_NEWPROJECT_DATACD,ID_NEWPROJECT_DATADVD));
-    m_Buttons.push_back(new CStandardButton(this,IDR_WIZARDAUDIOPNG,
-        CButton::BUTTON_WIDTH * 1 + 10,10,
+    m_Buttons.push_back(new CStandardButton(this,IDR_SVG_WIZ_AUDIO,_T("Audio"),_T("Disc"),1,0,
         ID_NEWPROJECT_AUDIO));
-    m_Buttons.push_back(new CStandardButton(this,IDR_WIZARDVIDEOPNG,
-        CButton::BUTTON_WIDTH * 2 + 10,10,
+    m_Buttons.push_back(new CStandardButton(this,IDR_SVG_WIZ_VIDEO,_T("Video"),_T("Disc"),2,0,
         ID_NEWPROJECT_DVDVIDEO));
-    m_Buttons.push_back(new CStandardButton(this,IDR_WIZARDWRITEPNG,
-        CButton::BUTTON_WIDTH * 0 + 10,CButton::BUTTON_HEIGHT + 10,
+    m_Buttons.push_back(new CStandardButton(this,IDR_SVG_WIZ_WRITE,_T("Write"),_T("Image"),0,1,
         ID_ACTIONS_BURNIMAGE));
-    m_Buttons.push_back(new CStandardButton(this,IDR_WIZARDCOPYPNG,
-        CButton::BUTTON_WIDTH * 1 + 10,CButton::BUTTON_HEIGHT + 10,
+    m_Buttons.push_back(new CStandardButton(this,IDR_SVG_WIZ_COPY,_T("Copy"),_T("Disc"),1,1,
         ID_COPYDISC_COMPACTDISC));
-    m_Buttons.push_back(new CStandardButton(this,IDR_WIZARDREADPNG,
-        CButton::BUTTON_WIDTH * 2 + 10,CButton::BUTTON_HEIGHT + 10,
+    m_Buttons.push_back(new CStandardButton(this,IDR_SVG_WIZ_READ,_T("Read"),_T("Disc"),2,1,
         ID_COPYDISC_DISCIMAGE));
 }
 
 CWelcomePane::~CWelcomePane()
 {
-    // Delete all buttons.
     std::vector<CButton *>::iterator itButton;
     for (itButton = m_Buttons.begin(); itButton != m_Buttons.end(); itButton++)
         delete *itButton;
-
     m_Buttons.clear();
+
+    if (m_hTitleFont != NULL && m_hTitleFont != AtlGetDefaultGuiFont()) ::DeleteObject(m_hTitleFont);
+    if (m_hSubFont != NULL && m_hSubFont != AtlGetDefaultGuiFont()) ::DeleteObject(m_hSubFont);
+    if (m_hLogoFont != NULL && m_hLogoFont != AtlGetDefaultGuiFont()) ::DeleteObject(m_hLogoFont);
+    if (m_hWatermarkFont != NULL && m_hWatermarkFont != AtlGetDefaultGuiFont()) ::DeleteObject(m_hWatermarkFont);
+}
+
+void CWelcomePane::EnsureFonts(UINT uDpi)
+{
+    if (m_uFontDpi == uDpi && m_hTitleFont != NULL)
+        return;
+
+    m_uFontDpi = uDpi;
+    if (m_hTitleFont != NULL && m_hTitleFont != AtlGetDefaultGuiFont()) ::DeleteObject(m_hTitleFont);
+    if (m_hSubFont != NULL && m_hSubFont != AtlGetDefaultGuiFont()) ::DeleteObject(m_hSubFont);
+    if (m_hLogoFont != NULL && m_hLogoFont != AtlGetDefaultGuiFont()) ::DeleteObject(m_hLogoFont);
+    if (m_hWatermarkFont != NULL && m_hWatermarkFont != AtlGetDefaultGuiFont()) ::DeleteObject(m_hWatermarkFont);
+
+    m_hTitleFont = NDpiUtil::CreateGuiFont(uDpi,false,false,10,_T("Segoe UI"));
+    m_hSubFont = NDpiUtil::CreateGuiFont(uDpi,true,false,7,_T("Segoe UI"));
+    m_hLogoFont = NDpiUtil::CreateGuiFont(uDpi,true,false,15,_T("Segoe UI"));
+    m_hWatermarkFont = NDpiUtil::CreateGuiFont(uDpi,true,false,52,_T("Segoe UI"));
 }
 
 void CWelcomePane::SetStatusText(long lCtrlId)
@@ -284,18 +340,22 @@ void CWelcomePane::UpdateButtonLayout(UINT uDpi)
 
     int iBtnW = NDpiUtil::Scale(CButton::BUTTON_WIDTH,uDpi);
     int iBtnH = NDpiUtil::Scale(CButton::BUTTON_HEIGHT,uDpi);
-    int iDrawWidth = NDpiUtil::Scale(CButton::BUTTON_WIDTH * 3 + 20,uDpi);
-    int iDrawHeight = NDpiUtil::Scale(CButton::BUTTON_HEIGHT * 2 + 10,uDpi);
+    int iGap  = NDpiUtil::Scale(CButton::GRID_GAP,uDpi);
 
-    int iOffsetX = (rcClient.right >> 1) - (iDrawWidth >> 1);
-    int iOffsetY = (rcClient.bottom >> 1) - (iDrawHeight >> 1);
+    int iGridW = iBtnW * 3 + iGap * 2;
+    int iGridH = iBtnH * 2 + iGap;
+
+    int iStartX = (rcClient.right - iGridW) / 2;
+    int iStartY = (rcClient.bottom - iGridH) / 2 + NDpiUtil::Scale(14,uDpi);
 
     std::vector<CButton *>::iterator itButton;
     for (itButton = m_Buttons.begin(); itButton != m_Buttons.end(); itButton++)
     {
+        int iCol = (*itButton)->GetCol();
+        int iRow = (*itButton)->GetRow();
         (*itButton)->SetScaledRect(
-            iOffsetX + NDpiUtil::Scale((*itButton)->GetBaseX(),uDpi),
-            iOffsetY + NDpiUtil::Scale((*itButton)->GetBaseY(),uDpi),
+            iStartX + iCol * (iBtnW + iGap),
+            iStartY + iRow * (iBtnH + iGap),
             iBtnW,iBtnH);
     }
 }
@@ -305,41 +365,62 @@ LRESULT CWelcomePane::OnPaint(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &bHandl
     PAINTSTRUCT ps;
     HDC hDC = BeginPaint(&ps);
 
-    // Calculate client rectangle.
     RECT rcClient;
     GetClientRect(&rcClient);
+    int iCW = rcClient.right - rcClient.left;
+    int iCH = rcClient.bottom - rcClient.top;
+    if (iCW <= 0 || iCH <= 0)
+    {
+        EndPaint(&ps);
+        return 0;
+    }
 
     UINT uDpi = NDpiUtil::GetWindowDpi(m_hWnd);
+    EnsureFonts(uDpi);
     UpdateButtonLayout(uDpi);
 
-    // Use double-buffering.
-    HDC hMemDC = CreateCompatibleDC(hDC);
-    HBITMAP hMemBitmap = CreateCompatibleBitmap(hDC,rcClient.right - rcClient.left,
-        rcClient.bottom - rcClient.top);
+    const NThemeUtil::Palette &pal = NThemeUtil::GetPalette();
+    bool bDark = NThemeUtil::IsDarkMode();
 
-    HBITMAP hOldBitmap = (HBITMAP)SelectObject(hMemDC,hMemBitmap);
+    // Double buffer
+    HDC hMemDC = ::CreateCompatibleDC(hDC);
+    HBITMAP hMemBitmap = ::CreateCompatibleBitmap(hDC,iCW,iCH);
+    HBITMAP hOldBitmap = (HBITMAP)::SelectObject(hMemDC,hMemBitmap);
 
-    // Draw into the memory buffer.
-    FillRect(hMemDC,&rcClient,GetSysColorBrush(COLOR_WINDOW));
+    // Clean themed background
+    ::FillRect(hMemDC,&rcClient,NThemeUtil::GetWindowBgBrush());
 
-    m_LogoImage.DrawScaled(hMemDC,
-                           NDpiUtil::Scale(LOGO_INDENT_LEFT,uDpi),
-                           NDpiUtil::Scale(LOGO_INDENT_TOP,uDpi),
-                           NDpiUtil::Scale((int)m_LogoImage.GetWidth(),uDpi),
-                           NDpiUtil::Scale((int)m_LogoImage.GetHeight(),uDpi));
+    // Subtle watermark behind buttons
+    COLORREF crWatermark = bDark ? RGB(32,36,44) : RGB(240,243,248);
+    RECT rcWm = { 0, rcClient.bottom - NDpiUtil::Scale(118,uDpi), rcClient.right, rcClient.bottom };
+    HFONT hOldFont = (HFONT)::SelectObject(hMemDC,m_hWatermarkFont);
+    ::SetBkMode(hMemDC,TRANSPARENT);
+    ::SetTextColor(hMemDC,crWatermark);
+    ::DrawText(hMemDC,_T("InfraRecorder"),-1,&rcWm,DT_CENTER | DT_SINGLELINE | DT_BOTTOM);
 
-    // Draw buttons.
+    // Crisp top-left logo + heading
+    int iLogoSz = NDpiUtil::Scale(36,uDpi);
+    int iLX = NDpiUtil::Scale(LOGO_INDENT_LEFT,uDpi);
+    int iLY = NDpiUtil::Scale(LOGO_INDENT_TOP,uDpi);
+    NSvgUtil::DrawSvgResource(hMemDC,_Module.GetResourceInstance(),IDR_SVG_LOGO,
+                              iLX,iLY,iLogoSz,iLogoSz,bDark);
+
+    ::SelectObject(hMemDC,m_hLogoFont);
+    ::SetTextColor(hMemDC,pal.crText);
+    RECT rcHeading = { iLX + iLogoSz + NDpiUtil::Scale(10,uDpi), iLY, rcClient.right - iLX, iLY + iLogoSz };
+    ::DrawText(hMemDC,_T("InfraRecorder"),-1,&rcHeading,DT_LEFT | DT_VCENTER | DT_SINGLELINE);
+    ::SelectObject(hMemDC,hOldFont);
+
+    // Draw 6 crisp vector cards
     std::vector<CButton *>::iterator itButton;
     for (itButton = m_Buttons.begin(); itButton != m_Buttons.end(); itButton++)
-        (*itButton)->Draw(hMemDC,uDpi);
+        (*itButton)->Draw(hMemDC,uDpi,m_hTitleFont,m_hSubFont);
 
-    // Copy the memory buffer into the frame buffer.
-    BitBlt(hDC,0,0,rcClient.right,rcClient.bottom,hMemDC,0,0,SRCCOPY);
+    ::BitBlt(hDC,0,0,iCW,iCH,hMemDC,0,0,SRCCOPY);
 
-    // Free memory buffer handles.
-    SelectObject(hMemDC,hOldBitmap);
-    DeleteObject(hMemBitmap);
-    DeleteDC(hMemDC);
+    ::SelectObject(hMemDC,hOldBitmap);
+    ::DeleteObject(hMemBitmap);
+    ::DeleteDC(hMemDC);
 
     EndPaint(&ps);
     return 0;
@@ -347,36 +428,30 @@ LRESULT CWelcomePane::OnPaint(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &bHandl
 
 LRESULT CWelcomePane::OnEraseBkgnd(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &bHandled)
 {
-    return 0;
+    return TRUE;
 }
 
 LRESULT CWelcomePane::OnMouseMove(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &bHandled)
 {
-    int iPosX = GET_X_LPARAM(lParam); 
+    int iPosX = GET_X_LPARAM(lParam);
     int iPosY = GET_Y_LPARAM(lParam);
     UINT uDpi = NDpiUtil::GetWindowDpi(m_hWnd);
     UpdateButtonLayout(uDpi);
 
-    bool bRedraw = false,bHasHit = false;
+    bool bRedraw = false, bHasHit = false;
 
     std::vector<CButton *>::iterator itButton;
     for (itButton = m_Buttons.begin(); itButton != m_Buttons.end(); itButton++)
     {
-        CWelcomePane::CButton *pButton = *itButton;
-        
         bool bChanged = false;
-        if (pButton->HoverTest(iPosX,iPosY,uDpi,bChanged))
+        if ((*itButton)->HoverTest(iPosX,iPosY,uDpi,bChanged))
             bHasHit = true;
         if (bChanged)
             bRedraw = true;
     }
 
     if (bRedraw)
-    {
-        RECT rcClient;
-        GetClientRect(&rcClient);
-        InvalidateRect(&rcClient);
-    }
+        Invalidate(FALSE);
 
     if (!bHasHit)
         ::SetWindowText(g_pMainFrame->m_hWndStatusBar,_T(""));
@@ -386,7 +461,7 @@ LRESULT CWelcomePane::OnMouseMove(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &bH
 
 LRESULT CWelcomePane::OnLButtonDown(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &bHandled)
 {
-    int iPosX = GET_X_LPARAM(lParam); 
+    int iPosX = GET_X_LPARAM(lParam);
     int iPosY = GET_Y_LPARAM(lParam);
     UINT uDpi = NDpiUtil::GetWindowDpi(m_hWnd);
     UpdateButtonLayout(uDpi);
@@ -394,9 +469,7 @@ LRESULT CWelcomePane::OnLButtonDown(UINT uMsg,WPARAM wParam,LPARAM lParam,BOOL &
     std::vector<CButton *>::iterator itButton;
     for (itButton = m_Buttons.begin(); itButton != m_Buttons.end(); itButton++)
     {
-        CWelcomePane::CButton *pButton = *itButton;
-
-        long lAction = pButton->ClickTest(iPosX,iPosY,uDpi);
+        long lAction = (*itButton)->ClickTest(iPosX,iPosY,uDpi);
         switch (lAction)
         {
             case ID_NEWPROJECT_DATA:

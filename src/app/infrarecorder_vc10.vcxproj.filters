@@ -39,6 +39,12 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="utility\svg_util.cc">
+      <Filter>Source Files\utility</Filter>
+    </ClCompile>
+    <ClCompile Include="utility\theme_util.cc">
+      <Filter>Source Files\utility</Filter>
+    </ClCompile>
     <ClCompile Include="action_manager.cc">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -658,6 +664,18 @@
     </None>
     <None Include="utility\dpi_util.hh">
       <Filter>Header Files\utility</Filter>
+    </None>
+    <None Include="utility\svg_util.hh">
+      <Filter>Header Files\utility</Filter>
+    </None>
+    <None Include="utility\theme_util.hh">
+      <Filter>Header Files\utility</Filter>
+    </None>
+    <None Include="control\themed_command_bar.hh">
+      <Filter>Header Files\control</Filter>
+    </None>
+    <None Include="control\themed_controls.hh">
+      <Filter>Header Files\control</Filter>
     </None>
     <None Include="utility\file_dialog_util.hh">
       <Filter>Header Files\utility</Filter>

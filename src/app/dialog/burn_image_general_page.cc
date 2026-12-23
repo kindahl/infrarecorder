@@ -32,6 +32,8 @@
 #include "version.hh"
 #include "visual_styles.hh"
 #include "dpi_util.hh"
+#include "svg_util.hh"
+#include "theme_util.hh"
 #include "burn_image_general_page.hh"
 
 CBurnImageGeneralPage::CBurnImageGeneralPage(bool bImageHasTOC,bool bEnableOnFly,
@@ -333,7 +335,7 @@ void CBurnImageGeneralPage::SuggestWriteMethod()
 void CBurnImageGeneralPage::InitRefreshButton()
 {
     int iSm = NDpiUtil::Scale(16,m_hWnd);
-    m_hRefreshIcon = NDpiUtil::LoadScaledIcon(_Module.GetResourceInstance(),MAKEINTRESOURCE(IDI_REFRESHICON),iSm);
+    m_hRefreshIcon = NSvgUtil::CreateIconFromSvgResource(_Module.GetResourceInstance(),IDR_SVG_REFRESH,iSm,NThemeUtil::IsDarkMode());
 
     // In Windows XP there is a bug causing the button to loose it's themed style if
     // assigned an icon. The solution to this is to assign an image list instead.
@@ -560,6 +562,8 @@ LRESULT CBurnImageGeneralPage::OnInitDialog(UINT uMsg,WPARAM wParam,LPARAM lPara
         m_NumCopiesCombo.AddString(szBuffer);
     }
     m_NumCopiesCombo.SetCurSel(0);
+
+    NThemeUtil::AttachDialogTheme(m_hWnd);
 
     return TRUE;
 }

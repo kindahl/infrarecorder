@@ -25,6 +25,8 @@
 #include "new_file_ext_dlg.hh"
 #include "shell_ext_util.hh"
 #include "dpi_util.hh"
+#include "svg_util.hh"
+#include "theme_util.hh"
 
 CConfigShellExtPage::CConfigShellExtPage()
 {
@@ -109,23 +111,12 @@ void CConfigShellExtPage::OnHelp()
 void CConfigShellExtPage::InitToolBarImageList()
 {
     int iSm = NDpiUtil::Scale(16,m_hWnd);
-
-    // Get color depth (minimum requirement is 32-bits for alpha blended images).
-    HDC hDC = ::GetDC(HWND_DESKTOP);
-    int iBitsPixel = hDC != NULL ? GetDeviceCaps(hDC,BITSPIXEL) : 32;
-    if (hDC != NULL)
-        ::ReleaseDC(HWND_DESKTOP,hDC);
-    
-    if (g_WinVer.m_ulMajorCCVersion >= 6 && iBitsPixel >= 32)
-    {
-        m_hToolBarImageList = NDpiUtil::CreateScaledImageList(
-            _Module.GetResourceInstance(),IDB_MINITOOLBARBITMAP,7,iSm,iSm,false);
-    }
-    else
-    {
-        m_hToolBarImageList = NDpiUtil::CreateScaledImageList(
-            _Module.GetResourceInstance(),IDB_MINITOOLBARBITMAP_,7,iSm,iSm,true,RGB(255,0,255));
-    }
+    static const UINT kMiniIds[7] = {
+        IDR_SVG_MINI_0, IDR_SVG_MINI_1, IDR_SVG_MINI_2, IDR_SVG_MINI_3,
+        IDR_SVG_MINI_4, IDR_SVG_MINI_5, IDR_SVG_MINI_6
+    };
+    m_hToolBarImageList = NSvgUtil::CreateImageListFromSvgResources(
+        _Module.GetResourceInstance(),kMiniIds,7,iSm,iSm,NThemeUtil::IsDarkMode());
 }
 
 void CConfigShellExtPage::AddToolBarButton(int iCommand,int iBitmap)
@@ -368,6 +359,8 @@ LRESULT CConfigShellExtPage::OnInitDialog(UINT uMsg,WPARAM wParam,LPARAM lParam,
 
     // Translate the window.
     Translate();
+
+    NThemeUtil::AttachDialogTheme(m_hWnd);
 
     return TRUE;
 }
